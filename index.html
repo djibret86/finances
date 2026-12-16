@@ -640,7 +640,7 @@ details[open] summary::after{transform:rotate(-135deg)}
   <div style="background:var(--surface);border-radius:16px;padding:20px;max-width:400px;width:100%;box-shadow:0 8px 30px rgba(0,0,0,.2)">
     <div id="modal-text" style="font-size:14px;line-height:1.6;margin-bottom:14px"></div>
     <div id="modal-input-wrap" style="display:none;margin-bottom:14px">
-      <input type="text" id="modal-input">
+      <input type="text" id="modal-input" aria-labelledby="modal-text">
     </div>
     <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
       <button class="btn btn-sm" id="modal-cancel">Annuler</button>
@@ -783,7 +783,7 @@ details[open] summary::after{transform:rotate(-135deg)}
       <div id="shortcuts-pro" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"></div>
       <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--text-3)">
         <span id="hero-preview-pro"></span>
-        <span>Date : <input type="date" id="f-date" onchange="updateDateFlag()" style="width:auto;padding:4px 8px;font-size:13px;display:inline-block"></span>
+        <span>Date : <input type="date" id="f-date" aria-label="Date de la saisie" onchange="updateDateFlag()" style="width:auto;padding:4px 8px;font-size:13px;display:inline-block"></span>
       </div>
       <div id="date-flag" class="alert alert-warn" style="display:none;margin-top:8px"></div>
       <div id="hero-msg-pro" style="font-size:13px;margin-top:8px;min-height:18px"></div>
@@ -793,12 +793,12 @@ details[open] summary::after{transform:rotate(-135deg)}
       <details>
         <summary style="font-size:13px;font-weight:500;cursor:pointer">Saisie détaillée</summary>
         <div style="margin-top:10px">
-          <label>Type</label>
+          <label for="f-type">Type</label>
           <select id="f-type" onchange="updateCats()">
             <option value="gain">Gain</option>
             <option value="depense">Dépense</option>
           </select>
-          <label>Catégorie</label>
+          <label for="f-cat">Catégorie</label>
           <select id="f-cat"></select>
           <label>Montant (FCFA)</label>
           <input type="number" id="f-amount" placeholder="0" min="0">
@@ -862,7 +862,7 @@ details[open] summary::after{transform:rotate(-135deg)}
     </div>
     <div class="card">
       <div class="section-title">Dépenses / gains prévus</div>
-      <label>Date de départ</label>
+      <label for="planned-start-date">Date de départ</label>
       <input type="date" id="planned-start-date" style="margin-bottom:8px">
       <textarea id="planned-input" rows="6" placeholder="Portable: -50000&#10;Chambre: -15000 x10j&#10;Loyer: -150000 x12m"></textarea>
       <div style="font-size:12px;color:var(--text-3);margin-top:6px;line-height:1.5">
@@ -892,7 +892,7 @@ details[open] summary::after{transform:rotate(-135deg)}
   </div>
 
   <div class="pro-section" id="pro-jour">
-    <div class="period-row"><input type="date" id="d-date" onchange="renderDay()"></div>
+    <div class="period-row"><input type="date" id="d-date" aria-label="Jour affiché" onchange="renderDay()"></div>
     <div class="metric-grid" id="day-metrics"></div>
     <div class="card">
       <div class="section-title">Détail par catégorie</div>
@@ -906,8 +906,8 @@ details[open] summary::after{transform:rotate(-135deg)}
 
   <div class="pro-section" id="pro-mois">
     <div class="period-row">
-      <select id="m-month" onchange="renderMonth()"></select>
-      <select id="m-year" onchange="renderMonth()"></select>
+      <select id="m-month" aria-label="Mois affiché" onchange="renderMonth()"></select>
+      <select id="m-year" aria-label="Année du mois affiché" onchange="renderMonth()"></select>
     </div>
     <div class="metric-grid" id="month-metrics"></div>
     <div class="card">
@@ -942,7 +942,7 @@ details[open] summary::after{transform:rotate(-135deg)}
   </div>
 
   <div class="pro-section" id="pro-annee">
-    <div class="period-row"><select id="a-year" onchange="renderYear()"></select></div>
+    <div class="period-row"><select id="a-year" aria-label="Année affichée" onchange="renderYear()"></select></div>
     <div class="metric-grid" id="year-metrics"></div>
     <div class="card">
       <div class="section-title">Moyennes mensuelles</div>
@@ -980,7 +980,7 @@ details[open] summary::after{transform:rotate(-135deg)}
     <div class="card">
       <div class="section-title">Ajouter un budget</div>
       <div class="budget-input-row" style="flex-wrap:wrap">
-        <select id="budget-new-cat" style="flex:1 1 140px;min-width:0;min-height:40px;padding:9px 32px 9px 12px;font-size:16px;border-radius:11px"></select>
+        <select id="budget-new-cat" aria-label="Catégorie du nouveau budget" style="flex:1 1 140px;min-width:0;min-height:40px;padding:9px 32px 9px 12px;font-size:16px;border-radius:11px"></select>
         <input type="number" id="budget-new-amount" min="0" placeholder="Plafond / mois" style="flex:1 1 110px">
         <button class="btn btn-primary btn-sm" onclick="addBudget()">Ajouter</button>
       </div>
@@ -1034,18 +1034,18 @@ details[open] summary::after{transform:rotate(-135deg)}
         <div class="section-title">Historique complet</div>
         <input type="text" id="h-search" oninput="filtreHist()" placeholder="Rechercher..." style="margin-bottom:8px">
         <div class="period-row" style="flex-wrap:wrap">
-          <select id="h-type" onchange="filtreHist()" style="flex:1;min-width:120px">
+          <select id="h-type" aria-label="Filtrer par type" onchange="filtreHist()" style="flex:1;min-width:120px">
             <option value="">Tous types</option>
             <option value="gain">Gains</option>
             <option value="depense">Dépenses</option>
           </select>
-          <select id="h-cat" onchange="filtreHist()" style="flex:1;min-width:120px">
+          <select id="h-cat" aria-label="Filtrer par catégorie" onchange="filtreHist()" style="flex:1;min-width:120px">
             <option value="">Toutes catégories</option>
           </select>
         </div>
         <div class="period-row" style="flex-wrap:wrap">
-          <select id="h-month" onchange="filtreHist()" style="flex:1;min-width:120px"><option value="">Tous mois</option></select>
-          <select id="h-year" onchange="filtreHist()" style="flex:1;min-width:100px"><option value="">Toutes années</option></select>
+          <select id="h-month" aria-label="Filtrer par mois" onchange="filtreHist()" style="flex:1;min-width:120px"><option value="">Tous mois</option></select>
+          <select id="h-year" aria-label="Filtrer par année" onchange="filtreHist()" style="flex:1;min-width:100px"><option value="">Toutes années</option></select>
         </div>
         <div class="entry-list" id="hist-list" style="max-height:500px"></div>
         <div style="font-size:12px;color:var(--text-3);margin-top:8px;text-align:right" id="hist-count"></div>
@@ -1062,18 +1062,18 @@ details[open] summary::after{transform:rotate(-135deg)}
 
       <div class="card">
         <div class="section-title" style="color:var(--dep)">Supprimer des données</div>
-        <label>Une journée</label>
+        <label for="del-day">Une journée</label>
         <div style="display:flex;gap:8px;margin-bottom:12px">
           <input type="date" id="del-day" style="flex:1">
           <button class="btn btn-danger btn-sm" onclick="deleteByDay()">Suppr.</button>
         </div>
         <label>Un mois</label>
         <div style="display:flex;gap:8px;margin-bottom:12px">
-          <select id="del-month" style="flex:1"></select>
-          <select id="del-year" style="flex:1"></select>
+          <select id="del-month" aria-label="Mois à supprimer" style="flex:1"></select>
+          <select id="del-year" aria-label="Année du mois à supprimer" style="flex:1"></select>
           <button class="btn btn-danger btn-sm" onclick="deleteByMonth()">Suppr.</button>
         </div>
-        <label>Une catégorie</label>
+        <label for="del-cat">Une catégorie</label>
         <div style="display:flex;gap:8px;margin-bottom:12px">
           <select id="del-cat" style="flex:1"></select>
           <button class="btn btn-danger btn-sm" onclick="deleteByCat()">Suppr.</button>
@@ -1256,7 +1256,7 @@ var THEME = { warn:'#B8741A', text:'#0C1017', text3:'#6b6b70', surface:'#fff', c
 var MAX_SANE_AMOUNT = 5000000;
 /* A bumper en meme temps que CACHE dans sw.js — c'est le seul moyen de
    distinguer « le correctif ne marche pas » de « le telephone sert du cache ». */
-var APP_VERSION = 'v22';
+var APP_VERSION = 'v23';
 
 var CAT_COLORS = {
   'Achat':'#C1553F','Alimentation':'#E8794F','Alcool':'#A23B5A','Transport':'#4A6FA5','Logement':'#8E6CB8',
@@ -1566,7 +1566,7 @@ function load(){
     if(r && r.value){ try { notes = sanitizeNotes(JSON.parse(r.value)); } catch(e){} }
     return storageGet('budget_pro_names');
   }).then(function(r){
-    if(r && r.value){ try { proNames = JSON.parse(r.value) || {}; } catch(e){} }
+    if(r && r.value){ try { proNames = sanitizeProNames(JSON.parse(r.value)).clean; } catch(e){} }
     return storageGet('budget_point_snooze');
   }).then(function(r){
     if(r && r.value) pointSnooze = r.value;
@@ -1587,7 +1587,34 @@ function load(){
   });
 }
 function save(){
-  return storageSet('budget_entries', JSON.stringify(entries)).then(function(r){ checkNegatif(); return r; });
+  /* checkNegatif seulement si l'ecriture a reussi : sinon il questionnerait sur un solde jamais enregistre. */
+  return storageSet('budget_entries', JSON.stringify(entries)).then(function(r){ if(r) checkNegatif(); return r; });
+}
+/* ---------- echec d'enregistrement (v23) ----------
+   Un enregistrement rate ne doit jamais s'afficher comme reussi. Pour les entrees,
+   on prend une photo avant la modification ; si l'ecriture echoue, la memoire revient
+   a la photo, c.-a-d. a ce qui est reellement sur le telephone : l'operation
+   n'apparait nulle part, et le texte tape reste dans son champ pour reessayer. */
+var MSG_NON_ENREGISTRE = '⚠️ Non enregistré : la mémoire du téléphone est pleine ou indisponible. Rien n\'a été modifié. Fais un export JSON, puis libère de la place.';
+var MSG_IMPORT_ANNULE = '⚠️ Restauration impossible : la mémoire du téléphone est pleine. Tes données d\'avant sont conservées, rien n\'a été modifié.';
+var MSG_INCOMPLET = '⚠️ Enregistrement incomplet : la mémoire du téléphone est pleine ou indisponible. Fais un export JSON avant de fermer l\'application.';
+function tousOK(r){ return Array.isArray(r) ? r.every(tousOK) : r === true; }   // saveComptes rend un tableau imbrique
+function signalerEchec(msgEl, txt){
+  txt = txt || MSG_NON_ENREGISTRE;
+  if(msgEl){ msgEl.style.color = DEP_COL; msgEl.textContent = txt; }
+  else uiAlert(txt);
+}
+function photoEntrees(){ return JSON.stringify(entries); }
+/* Enregistre les entrees ; rend true si c'est fait, sinon annule en memoire et previent. */
+function enregistrerEntrees(photo, msgEl){
+  return save().then(function(ok){
+    if(ok) return true;
+    entries = JSON.parse(photo);
+    syncIdCounter();
+    renderAll();
+    signalerEchec(msgEl);
+    return false;
+  });
 }
 function saveBudgets(){ return storageSet('budget_targets', JSON.stringify(budgets)); }
 function saveMode(){ return storageSet('budget_mode', mode); }
@@ -1748,8 +1775,9 @@ function convertToDepense(e){
 function repairOne(id){
   var e = entries.filter(function(x){ return x.id === id; })[0];
   if(!e) return;
+  var photo = photoEntrees();
   convertToDepense(e);
-  save().then(function(){ renderAll(); renderRepair(); });
+  enregistrerEntrees(photo, null).then(function(ok){ if(!ok) return; renderAll(); renderRepair(); });
 }
 function repairAll(){
   var sus = findSuspects();
@@ -1758,8 +1786,9 @@ function repairAll(){
     '<br><span style="font-size:12px;color:var(--text-3)">Réversible une par une via l\'historique.</span>',
     'Convertir').then(function(ok){
       if(!ok) return;
+      var photo = photoEntrees();
       sus.forEach(convertToDepense);
-      save().then(function(){ renderAll(); renderRepair(); });
+      enregistrerEntrees(photo, null).then(function(ok){ if(!ok) return; renderAll(); renderRepair(); });
     });
 }
 function repairDismiss(){
@@ -1955,9 +1984,12 @@ function sanitizeCustomCats(obj){
   return clean;
 }
 function saveCatChange(){
-  return Promise.all([saveCustomCats(), save(), savePlanned(), saveBudgets(), saveLearned()]).then(function(){
+  var photo = photoStockage();
+  return Promise.all([saveCustomCats(), save(), savePlanned(), saveBudgets(), saveLearned()]).then(function(r){
+    if(!tousOK(r)){ annulerEcriture(photo, null); return false; }
     updateCats();
     renderAll();
+    return true;
   });
 }
 
@@ -2031,7 +2063,8 @@ function submitCatForm(){
   if(err){ msg.style.color = DEP_COL; msg.textContent = err; return; }
   var fait = catForm.editing ? 'modifiée' : 'créée';
   resetCatForm();
-  saveCatChange().then(function(){
+  saveCatChange().then(function(ok){
+    if(!ok) return;   // annulerEcriture a deja tout remis et previent
     msg.style.color = GAIN_COL;
     msg.textContent = '✓ Catégorie « ' + name.trim() + ' » ' + fait + '.';
   });
@@ -2726,10 +2759,11 @@ function undoLast(){
   undoBatch = null;
   var ids = {};
   b.ids.forEach(function(i){ ids[i] = 1; });
-  var avant = entries.length;
+  var avant = entries.length, photo = photoEntrees();
   entries = entries.filter(function(e){ return !ids[e.id]; });
   var n = avant - entries.length;
-  save().then(function(){
+  enregistrerEntrees(photo, b.msgEl).then(function(ok){
+    if(!ok) return;
     renderAll();
     b.msgEl.style.color = THEME.text3;
     b.msgEl.textContent = n ? '↩︎ Saisie annulée' + (n > 1 ? ' (' + n + ' entrées)' : '') + '.' : 'Rien à annuler.';
@@ -2900,10 +2934,12 @@ function saveHero(inpId, msgId, prevId){
     return confirmIfOddAsync(p.amount, date, p.desc + ' — ' + p.cat + dateSuffix(date));
   }).then(function(ok){
     if(!ok) return;
+    var photo = photoEntrees();
     var nid = nextId();
     entries.push(avecCompte({ id: nid, date: date, type: p.type, cat: p.cat, amount: p.amount, desc: p.desc }));
     sortEntries();
-    return save().then(function(){
+    return enregistrerEntrees(photo, msg).then(function(ok){
+      if(!ok) return;
       var al = checkBudgetAlert({ type: p.type, cat: p.cat, date: date });
       offerUndo(msg, esc('✓ ' + p.desc + ' — ' + p.cat + ' : ' + (p.type === 'gain' ? '+' : '-') + fmt(p.amount) + dateSuffix(date) + al),
         al ? THEME.warn : GAIN_COL, [nid]);
@@ -2949,6 +2985,7 @@ function saveParsed(parsed, fail, msg){
     : Promise.resolve(true);
   gate.then(function(ok){
     if(!ok) return;
+    var photo = photoEntrees();
     var nids = [];
     parsed.forEach(function(p){
       var nid = nextId();
@@ -2956,7 +2993,8 @@ function saveParsed(parsed, fail, msg){
       entries.push(avecCompte({ id: nid, date: p.date, type: p.type, cat: p.cat, amount: p.amount, desc: p.desc }));
     });
     sortEntries();
-    return save().then(function(){
+    return enregistrerEntrees(photo, msg).then(function(ok){
+      if(!ok) return;
       document.getElementById('quick-input').value = '';
       document.getElementById('quick-preview').textContent = '';
       document.getElementById('quick-detail').innerHTML = '';
@@ -3004,10 +3042,12 @@ function saveEntry(){
   if(!amount || amount <= 0){ msg.style.color = DEP_COL; msg.textContent = 'Montant invalide.'; return; }
   confirmIfOddAsync(amount, date, (desc || cat) + ' — ' + cat).then(function(ok){
     if(!ok) return;
+    var photo = photoEntrees();
     var nid = nextId();
     entries.push(avecCompte({ id: nid, date: date, type: type, cat: cat, amount: amount, desc: desc }));
     sortEntries();
-    return save().then(function(){
+    return enregistrerEntrees(photo, msg).then(function(ok){
+      if(!ok) return;
       /* clearForm() vide aussi #f-msg : l'appeler APRES le message l'effacait aussitot,
          et « Enregistré ✓ » n'etait jamais visible. */
       clearForm();
@@ -3047,11 +3087,13 @@ function addPlanned(){
   gate.then(function(skipDupes){
     var toAdd = skipDupes ? candidates.filter(function(c){ return !existing[key(c)]; }) : candidates;
     if(!toAdd.length){ msg.style.color = DEP_COL; msg.textContent = 'Rien à ajouter (tout en doublon).'; return; }
+    var photoP = JSON.stringify(planned);
     toAdd.forEach(function(c){
       planned.push({ id: nextId(), date: c.date, type: c.type, cat: c.cat, amount: c.amount, desc: c.desc });
     });
     planned.sort(function(a, b){ return a.date.localeCompare(b.date); });
-    return savePlanned().then(function(){
+    return savePlanned().then(function(ok){
+      if(!ok){ planned = JSON.parse(photoP); renderAll(); signalerEchec(msg); return; }
       document.getElementById('planned-input').value = '';
       document.getElementById('planned-preview').textContent = '';
       msg.style.color = GAIN_COL;
@@ -3241,11 +3283,13 @@ function useShortcut(i){
   var date = (mode === 'lite') ? today() : ((document.getElementById('f-date') || {}).value || today());
   confirmIfOddAsync(p.amount, date, p.desc + ' — ' + p.cat).then(function(ok){
     if(!ok) return;
+    var photo = photoEntrees();
     var nid = nextId();
     entries.push(avecCompte({ id: nid, date: date, type: p.type, cat: p.cat, amount: p.amount, desc: p.desc }));
     sortEntries();
-    return save().then(function(){
-      var msg = document.getElementById(mode === 'lite' ? 'hero-msg' : 'hero-msg-pro');
+    var msg = document.getElementById(mode === 'lite' ? 'hero-msg' : 'hero-msg-pro');
+    return enregistrerEntrees(photo, msg).then(function(ok){
+      if(!ok) return;
       var al = checkBudgetAlert({ type: p.type, cat: p.cat, date: date });
       offerUndo(msg, esc('✓ ' + p.desc + ' : ' + (p.type === 'gain' ? '+' : '-') + fmt(p.amount) + al),
         al ? THEME.warn : GAIN_COL, [nid]);
@@ -3582,6 +3626,23 @@ function proKey(desc){
     .replace(/^\s*(de|d'|d’|à|a|vers|paiement|transfert)\s+/, '')
     .replace(/\s+/g, ' ').trim();
 }
+/* Noms « Pro » venus d'une sauvegarde ou du stockage (v23) : un nom accepte cache des
+   operations des comptes perso, donc on n'accepte que ce que l'app produit elle-meme.
+   Rendu : { ok: le champ est un objet, clean: noms retenus, rejetes: nombre ecartes }. */
+var PRO_MAX = 500;
+function sanitizeProNames(obj){
+  var res = { ok: false, clean: {}, rejetes: 0 };
+  if(!obj || typeof obj !== 'object' || Array.isArray(obj)) return res;
+  res.ok = true;
+  var n = 0;
+  Object.keys(obj).forEach(function(k){
+    var v = obj[k];
+    var bon = (v === 1 || v === true) && k === proKey(k) && k.length >= 2 && k.length <= 60
+      && /[a-zàâäéèêëîïôöùûüç]/.test(k) && !/[<>"\\\u0000-\u001f]/.test(k) && n < PRO_MAX;
+    if(bon){ res.clean[k] = 1; n++; } else res.rejetes++;
+  });
+  return res;
+}
 function estPro(desc){ var k = proKey(desc); return !!(k && proNames[k]); }
 function toggleProReleve(i){
   var r = RELEVE[i];
@@ -3664,6 +3725,7 @@ function majReleveBouton(){
 function addReleve(){
   var c = RELEVE.filter(function(r){ return r.coche && r.p; });
   if(!c.length) return;
+  var photo = photoEntrees();
   c.forEach(function(r){
     var e = { id: nextId(), date: r.p.date, type: r.p.type, cat: r.p.cat, amount: r.p.amount, desc: r.p.desc };
     var accRel = document.getElementById('releve-acc').value;
@@ -3671,7 +3733,8 @@ function addReleve(){
     entries.push(e);
   });
   sortEntries();
-  save().then(function(){
+  enregistrerEntrees(photo, document.getElementById('releve-msg')).then(function(ok){
+    if(!ok) return;
     renderAll();
     RELEVE = compareReleve(document.getElementById('releve-input').value);   // les ajoutees passent en ✔
     renderReleve();
@@ -3751,7 +3814,9 @@ function confirmerNettoyage(){
       if(choix !== 'ok') return;
       var n = retirerPro(ids);
       soldeConnu = soldeActuel();   // un nettoyage n'est pas une depense : pas de question
-      return Promise.all([save(), savePlanned(), saveBudgets(), saveLearned()]).then(function(){
+      var photo = photoStockage();
+      return Promise.all([save(), savePlanned(), saveBudgets(), saveLearned()]).then(function(r){
+        if(!tousOK(r)){ annulerEcriture(photo, null); return; }
         renderAll();
         uiAlert('✅ ' + n + ' opération(s) de l\'entreprise retirée(s). L\'application ne suit plus que tes finances personnelles.');
       });
@@ -4837,6 +4902,47 @@ function sanitizeLearned(obj){
   });
   return clean;
 }
+/* Tout ou rien (v23) pour les ecritures qui touchent plusieurs donnees (import,
+   categories, suppressions groupees) : si une seule ecriture echoue, chaque cle
+   « budget_ » est remise telle qu'avant puis l'app se recharge sur ces donnees intactes. */
+function photoStockage(){
+  if(STORE_NAME !== 'localStorage') return null;
+  var ph = {};
+  try {
+    for(var i = 0; i < localStorage.length; i++){
+      var k = localStorage.key(i);
+      if(k.indexOf('budget_') === 0) ph[k] = localStorage.getItem(k);
+    }
+  } catch(e){ return null; }
+  return ph;
+}
+function annulerEcriture(photo, msgEl, txt){
+  var remis = false;
+  if(photo){
+    try {
+      /* On ne touche qu'aux cles reellement modifiees, sans jamais effacer une donnee
+         d'avant : les cles nouvelles partent d'abord, puis celles qui retrecissent
+         (cela libere de la place), puis celles qui regrandissent. */
+      var nouvelles = [], changees = [];
+      for(var i = 0; i < localStorage.length; i++){
+        var k = localStorage.key(i);
+        if(k.indexOf('budget_') !== 0) continue;
+        if(!(k in photo)) nouvelles.push(k);
+        else if(localStorage.getItem(k) !== photo[k]) changees.push(k);
+      }
+      nouvelles.forEach(function(k){ localStorage.removeItem(k); });
+      changees.sort(function(x, y){
+        return (photo[x].length - localStorage.getItem(x).length) - (photo[y].length - localStorage.getItem(y).length);
+      }).forEach(function(k){ localStorage.setItem(k, photo[k]); });
+      Object.keys(photo).forEach(function(k){ if(localStorage.getItem(k) === null) localStorage.setItem(k, photo[k]); });
+      remis = true;
+    } catch(e){}
+  }
+  if(!remis){ signalerEchec(msgEl, MSG_INCOMPLET); return; }
+  /* Le message passe par l'adresse (#...) : aucun stockage n'est sur apres un echec. */
+  location.hash = txt === MSG_IMPORT_ANNULE ? 'import-annule' : 'non-enregistre';
+  location.reload();
+}
 function importJSON(ev){
   var f = ev.target.files[0];
   var msg = document.getElementById('import-msg');
@@ -4848,6 +4954,10 @@ function importJSON(ev){
       if(!Array.isArray(d.entries)) throw new Error('structure invalide');
       var E = sanitizeList(d.entries), P = sanitizeList(d.planned || []);
       var dropMsg = (E.dropped + P.dropped) ? '\n⚠️ ' + (E.dropped + P.dropped) + ' ligne(s) corrompue(s) ignorée(s).' : '';
+      /* Noms Pro : absents (sauvegarde d'avant la v20) ou illisibles, on garde ceux du telephone. */
+      var PNR = sanitizeProNames(d.proNames);
+      if(d.proNames !== undefined && !PNR.ok) dropMsg += '\n⚠️ Liste des noms « Pro » illisible : ignorée, celle du téléphone est conservée.';
+      else if(PNR.rejetes) dropMsg += '\n⚠️ ' + PNR.rejetes + ' nom(s) « Pro » invalide(s) ignoré(s).';
       uiConfirm('Sauvegarde : ' + E.clean.length + ' entrée(s) · ' + P.clean.length + ' prévision(s)' + dropMsg + '\n\nRemplacer les données actuelles ou fusionner ?', 'Remplacer', 'Fusionner').then(function(rep){
         /* Categories perso d'abord : sanitizeBudgets et sanitizeLearned ecartent
            tout ce qui pointe vers une categorie inconnue. */
@@ -4893,15 +5003,19 @@ function importJSON(ev){
           TR.forEach(function(x){ if(!transfers.some(function(y){ return y.id === x.id; })) transfers.push(x); });
           Object.keys(AC).forEach(function(k){ if(!accCps[k]) accCps[k] = AC[k]; });
         }
-        var PN = (d.proNames && typeof d.proNames === 'object') ? d.proNames : {};
-        if(rep) proNames = PN; else Object.keys(PN).forEach(function(k){ proNames[k] = 1; });
+        if(PNR.ok){
+          if(rep) proNames = PNR.clean;
+          else Object.keys(PNR.clean).forEach(function(k){ proNames[k] = 1; });
+        }
         if(rep){ recurrents = RC; notes = NT; recIgnored = (d.recIgnored && typeof d.recIgnored === 'object') ? d.recIgnored : {}; }
         else {
           RC.forEach(function(x){ if(!recurrents.some(function(y){ return y.id === x.id; })) recurrents.push(x); });
           NT.forEach(function(x){ if(!notes.some(function(y){ return y.id === x.id; })) notes.push(x); });
         }
         soldeConnu = soldeActuel();   // une restauration n'est pas une depense : pas de question
-        return Promise.all([save(), saveBudgets(), saveShortcuts(), savePlanned(), saveLearned(), saveCheckpoints(), saveCustomCats(), saveRecurrents(), saveNotes(), saveProNames(), saveComptes()]).then(function(){
+        var photo = photoStockage();
+        return Promise.all([save(), saveBudgets(), saveShortcuts(), savePlanned(), saveLearned(), saveCheckpoints(), saveCustomCats(), saveRecurrents(), saveNotes(), saveProNames(), saveComptes()]).then(function(r){
+          if(!tousOK(r)){ annulerEcriture(photo, msg, MSG_IMPORT_ANNULE); return; }
           updateCats();
           msg.style.color = GAIN_COL;
           msg.textContent = '✓ Restauré — ' + entries.length + ' entrée(s), ' + planned.length + ' prévision(s).';
@@ -4963,8 +5077,9 @@ function deleteByDay(){
   if(!hit.length){ delMsg('Aucune entrée à cette date.', false); return; }
   uiConfirm('Supprimer ' + hit.length + ' entrée(s) du ' + d + ' ?', 'Supprimer').then(function(ok){
     if(!ok) return;
+    var photo = photoEntrees();
     entries = entries.filter(function(e){ return e.date !== d; });
-    return save().then(function(){ renderAll(); delMsg(hit.length + ' supprimée(s).', true); });
+    return enregistrerEntrees(photo, document.getElementById('del-msg')).then(function(ok){ if(ok){ renderAll(); delMsg(hit.length + ' supprimée(s).', true); } });
   });
 }
 function deleteByMonth(){
@@ -4975,8 +5090,9 @@ function deleteByMonth(){
   if(!hit.length){ delMsg('Aucune entrée ce mois.', false); return; }
   uiConfirm('Supprimer ' + hit.length + ' entrée(s) de ' + MONTHS[parseInt(m, 10) - 1] + ' ' + y + ' ?', 'Supprimer').then(function(ok){
     if(!ok) return;
+    var photo = photoEntrees();
     entries = entries.filter(function(e){ return e.date.indexOf(pre) !== 0; });
-    return save().then(function(){ renderAll(); delMsg(hit.length + ' supprimée(s).', true); });
+    return enregistrerEntrees(photo, document.getElementById('del-msg')).then(function(ok){ if(ok){ renderAll(); delMsg(hit.length + ' supprimée(s).', true); } });
   });
 }
 function deleteByCat(){
@@ -4989,7 +5105,9 @@ function deleteByCat(){
     if(!ok) return;
     entries = entries.filter(function(e){ return e.cat !== c; });
     planned = planned.filter(function(p){ return p.cat !== c; });
-    return Promise.all([save(), savePlanned()]).then(function(){
+    var photo = photoStockage();
+    return Promise.all([save(), savePlanned()]).then(function(r){
+      if(!tousOK(r)){ annulerEcriture(photo, document.getElementById('del-msg')); return; }
       renderAll();
       delMsg(hit.length + ' entrée(s) et ' + hitP.length + ' prévision(s) supprimée(s).', true);
     });
@@ -5001,8 +5119,9 @@ function deleteFiltered(){
   uiConfirm('Supprimer les ' + hit.length + ' entrée(s) affichée(s) ?', 'Supprimer').then(function(ok){
     if(!ok) return;
     var ids = {}; hit.forEach(function(e){ ids[e.id] = 1; });
+    var photo = photoEntrees();
     entries = entries.filter(function(e){ return !ids[e.id]; });
-    return save().then(function(){ renderAll(); delMsg(hit.length + ' supprimée(s).', true); });
+    return enregistrerEntrees(photo, document.getElementById('del-msg')).then(function(ok){ if(ok){ renderAll(); delMsg(hit.length + ' supprimée(s).', true); } });
   });
 }
 function clearPlannedOnly(){
@@ -5010,22 +5129,31 @@ function clearPlannedOnly(){
   uiConfirm('Effacer les ' + planned.length + ' prévision(s) ?', 'Effacer').then(function(ok){
     if(!ok) return;
     planned = [];
-    return savePlanned().then(function(){ renderAll(); delMsg('Prévisions effacées.', true); });
+    var photo = photoStockage();
+    return savePlanned().then(function(ok){
+      if(!ok){ annulerEcriture(photo, document.getElementById('del-msg')); return; }
+      renderAll(); delMsg('Prévisions effacées.', true);
+    });
   });
 }
 function clearBudgetsOnly(){
   uiConfirm('Réinitialiser tous les budgets ?', 'Réinitialiser').then(function(ok){
     if(!ok) return;
     budgets = {};
-    return saveBudgets().then(function(){ renderAll(); delMsg('Budgets réinitialisés.', true); });
+    var photo = photoStockage();
+    return saveBudgets().then(function(ok){
+      if(!ok){ annulerEcriture(photo, document.getElementById('del-msg')); return; }
+      renderAll(); delMsg('Budgets réinitialisés.', true);
+    });
   });
 }
 function clearEntriesOnly(){
   if(!entries.length){ delMsg('Aucune entrée.', false); return; }
   uiConfirm('Effacer les ' + entries.length + ' entrée(s) ?\n<span style="font-size:12px;color:var(--text-3)">Budgets et prévisions conservés.</span>', 'Effacer').then(function(ok){
     if(!ok) return;
+    var photo = photoEntrees();
     entries = [];
-    return save().then(function(){ renderAll(); delMsg('Entrées effacées.', true); });
+    return enregistrerEntrees(photo, document.getElementById('del-msg')).then(function(ok){ if(ok){ renderAll(); delMsg('Entrées effacées.', true); } });
   });
 }
 function confirmClearAll(){
@@ -5037,7 +5165,9 @@ function confirmClearAll(){
     if(String(code).trim().toUpperCase() !== 'EFFACER'){ delMsg('Annulé (code incorrect).', false); return; }
     entries = []; budgets = {}; planned = []; checkpoints = [];
     shortcuts = ['Bière -650','Unités -1000','Carburant -10000','Taxi -2000'];
-    return Promise.all([save(), saveBudgets(), savePlanned(), saveShortcuts(), saveCheckpoints()]).then(function(){
+    var photo = photoStockage();
+    return Promise.all([save(), saveBudgets(), savePlanned(), saveShortcuts(), saveCheckpoints()]).then(function(r){
+      if(!tousOK(r)){ annulerEcriture(photo, document.getElementById('del-msg')); return; }
       renderAll(); delMsg('Toutes les données effacées.', true);
     });
   });
@@ -5304,6 +5434,12 @@ load().then(function(){
   readTheme();
   initUI();
   watchColorScheme();
+  /* Message laisse par annulerEcriture avant le rechargement. */
+  var m = { '#non-enregistre': MSG_NON_ENREGISTRE, '#import-annule': MSG_IMPORT_ANNULE }[location.hash];
+  if(m){
+    try { history.replaceState(null, '', location.pathname + location.search); } catch(e){}
+    uiAlert(m);
+  }
 }).catch(function(e){
   setStorageStatus(false, e && e.message ? e.message : 'erreur au chargement');
   readTheme();
