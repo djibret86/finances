@@ -3628,8 +3628,15 @@ function proKey(desc){
 }
 /* Noms « Pro » venus d'une sauvegarde ou du stockage (v23) : un nom accepte cache des
    operations des comptes perso, donc on n'accepte que ce que l'app produit elle-meme.
+   La MEME regle sert au marquage (toggleProReleve) : un nom marque n'est jamais
+   ecarte au rechargement. Pas d'exigence de lettre (un numero de telephone est un
+   nom valable) ni de re-passage par proKey (« de a koffi » -> « a koffi » doit rester).
    Rendu : { ok: le champ est un objet, clean: noms retenus, rejetes: nombre ecartes }. */
-var PRO_MAX = 500;
+var PRO_MAX = 500, PRO_LONG_MAX = 200;
+function estNomProValide(k){
+  return typeof k === 'string' && k === k.toLowerCase().replace(/\s+/g, ' ').trim()
+    && k.length >= 2 && k.length <= PRO_LONG_MAX && !/[<>"\\\u0000-\u001f]/.test(k);
+}
 function sanitizeProNames(obj){
   var res = { ok: false, clean: {}, rejetes: 0 };
   if(!obj || typeof obj !== 'object' || Array.isArray(obj)) return res;
@@ -3637,8 +3644,7 @@ function sanitizeProNames(obj){
   var n = 0;
   Object.keys(obj).forEach(function(k){
     var v = obj[k];
-    var bon = (v === 1 || v === true) && k === proKey(k) && k.length >= 2 && k.length <= 60
-      && /[a-zàâäéèêëîïôöùûüç]/.test(k) && !/[<>"\\\u0000-\u001f]/.test(k) && n < PRO_MAX;
+    var bon = (v === 1 || v === true) && estNomProValide(k) && n < PRO_MAX;
     if(bon){ res.clean[k] = 1; n++; } else res.rejetes++;
   });
   return res;
@@ -3649,7 +3655,12 @@ function toggleProReleve(i){
   if(!r || !r.p) return;
   var k = proKey(r.p.desc);
   if(!k) return;
-  if(proNames[k]) delete proNames[k]; else proNames[k] = 1;
+  if(proNames[k]) delete proNames[k];
+  else {
+    if(!estNomProValide(k)){ uiAlert('Ce nom ne peut pas être retenu comme « Pro » (trop court, trop long ou caractères spéciaux).'); return; }
+    if(Object.keys(proNames).length >= PRO_MAX){ uiAlert('Limite de ' + PRO_MAX + ' noms « Pro » atteinte.'); return; }
+    proNames[k] = 1;
+  }
   saveProNames().then(runReleve);
 }
 function compareReleve(texte){

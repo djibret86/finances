@@ -212,13 +212,13 @@ try {
       const s = o => { const x = sanitizeProNames(o); return [x.ok, Object.keys(x.clean).sort().join(','), x.rejetes]; };
       return {
         valides: s({ doudou: 1, 'saveur royale': true }),
-        invalides: s({ 'De Doudou': 1, x: 1, '1234': 1, '<img src=x>': 1, 'a\u0000b': 1, ok1: 0, 'garde': 1, ['z'.repeat(61)]: 1 }),
+        invalides: s({ 'De Doudou': 1, x: 1, '0707070707': 1, '<img src=x>': 1, 'a\u0000b': 1, ok1: 0, 'garde': 1, ['z'.repeat(150)]: 1, ['z'.repeat(201)]: 1, ' a  b': 1 }),
         tableau: s(['doudou']), texte: s('doudou'), nul: s(null),
         plafond: Object.keys(sanitizeProNames(Object.fromEntries(Array.from({ length: 600 }, (_, i) => ['nom' + i + 'a', 1]))).clean).length,
       };
     });
     ok('Noms Pro valides conservés', r.valides, [true, 'doudou,saveur royale', 0]);
-    ok('Noms Pro invalides rejetés (majuscules, trop court, chiffres, HTML, contrôle, 0, trop long)', r.invalides, [true, 'garde', 7]);
+    ok('Noms Pro : numéro et nom long gardés ; majuscules, trop court, HTML, contrôle, 0, plus de 200 car., espaces rejetés', r.invalides, [true, '0707070707,garde,' + 'z'.repeat(150), 7]);
     ok('Liste Pro en tableau refusée', r.tableau[0], false);
     ok('Liste Pro en texte refusée', r.texte[0], false);
     ok('Liste Pro absente refusée', r.nul[0], false);
@@ -261,6 +261,21 @@ try {
     ok('Import raté — message « rien n\'a été modifié »', /rien n'a été modifié/.test(await texteModal(page)), true);
     ok('Import raté — aucun « Restauré »', /Restauré/.test(await page.evaluate(() => document.getElementById('import-msg').innerText)), false);
     fs.rmSync(dossier, { recursive: true, force: true });
+    await contexte.close();
+  }
+
+  // ===== 5 bis. Un nom marqué « Pro » dans l'app survit au rechargement =====
+  {
+    const { page, contexte } = await ouvrir();
+    const long = 'Paiement marchand Supermarché Grand Bassam Avenue Principale Zone 4';   // plus de 60 caractères
+    const lignes = ['De A Koffi +5000 19/10', 'De 0707070707 +3000 19/10', long + ' -2000 19/10'];
+    await page.evaluate(t => { goNav('plus'); document.getElementById('releve-input').value = t; runReleve(); RELEVE.forEach((r, i) => toggleProReleve(i)); }, lignes.join('\n'));
+    await page.waitForTimeout(300);
+    const avant = await page.evaluate(() => Object.keys(proNames).length);
+    await page.reload(); await page.waitForTimeout(600);
+    const apres = await page.evaluate(d => ({ n: Object.keys(proNames).length, tous: d.every(x => estPro(x)) }), ['De A Koffi', 'De 0707070707', long]);
+    ok('Marquage Pro (« De A Koffi », numéro, nom long) — 3 noms ajoutés', avant, 5);
+    ok('Marquage Pro — les 3 noms sont toujours là après rechargement', apres, { n: 5, tous: true });
     await contexte.close();
   }
 
@@ -309,13 +324,13 @@ try {
   await navigateur.close();
 }
 
+ok('Aucune erreur JavaScript', [...new Set(erreursJS)], []);
 let echecs = 0;
 for (const [nom, obtenu, attendu] of resultats) {
   const bon = JSON.stringify(obtenu) === JSON.stringify(attendu);
   if (!bon) echecs++;
   console.log(`  ${bon ? '✔' : '✘'} ${nom}${bon ? '' : ` — obtenu ${JSON.stringify(obtenu)}, attendu ${JSON.stringify(attendu)}`}`);
 }
-if (erreursJS.length) { echecs++; console.log('  ✘ Erreurs JavaScript : ' + [...new Set(erreursJS)].join(' | ')); }
-console.log(`\nRésultat : ${resultats.length - echecs + (erreursJS.length ? 1 : 0)}/${resultats.length} contrôles d'enregistrement justes`);
+console.log(`\nRésultat : ${resultats.length - echecs}/${resultats.length} contrôles d'enregistrement justes`);
 if (echecs) { console.log('→ Enregistrement : ÉCHEC.'); process.exit(1); }
 console.log('→ Enregistrement OK.');
