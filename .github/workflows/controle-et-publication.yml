@@ -49,6 +49,9 @@ jobs:
       - name: Test des calculs (saisies, dates, catégories, totaux, budgets)
         run: node controle/tester-calculs.mjs
 
+      - name: Test des enregistrements (mémoire pleine, import, étiquettes)
+        run: node controle/tester-enregistrement.mjs
+
   publication:
     name: Mise en ligne
     needs: controle
