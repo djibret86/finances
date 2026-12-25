@@ -181,7 +181,6 @@ try {
     ['Supprimer une entrée', 'deleteEntry(1760000000000002)'],
     ['Modifier une entrée', "openEdit(1760000000000002); document.getElementById('edit-amount').value = '9999'; saveEdit()"],
     ['Changer un budget', "budgets.Alimentation = 1; saveBudgets().then(renderBudgets)"],
-    ['Transfert entre comptes', "addTransfer('wave1', 'cash', 500); saveComptes().then(renderAll)"],
     ['Valider une prévision', 'validatePlanned(1760000000000010)', true],
   ]) {
     // Pire cas : seule l'écriture des entrées échoue (la plus grosse), les autres passent.
@@ -221,6 +220,20 @@ try {
     let chargements = 0; page.on('load', () => chargements++);
     await page.reload(); await page.waitForTimeout(1200);
     ok('Démarrage mémoire pleine — un seul chargement, pas de boucle', chargements, 1);
+    await contexte.close();
+  }
+
+  // ===== Comptes séparés retirés (v24) : plus affichés, rien d'effacé =====
+  {
+    const { page, contexte } = await ouvrir();
+    const txt = await page.evaluate(() => { goNav('plus'); document.querySelectorAll('details').forEach(d => d.open = true); const p = document.body.innerText; goNav('accueil'); return p + document.body.innerText; });
+    ok('Plus de Wave 151202, Wave 5747 ni « Mes comptes » à l\'écran', /Wave 151202|Wave 5747|Mes comptes/.test(txt), false);
+    await page.evaluate(() => { openEdit(1760000000000002); document.getElementById('edit-amount').value = '2500'; saveEdit(); });
+    await page.waitForTimeout(300);
+    const e = JSON.parse(await stocke(page)).find(x => x.id === 1760000000000002);
+    ok('Modifier une ancienne entrée garde son rattachement', [e.amount, e.acc], [2500, 'wave1']);
+    const sauv = await page.evaluate(async () => JSON.parse(await backupBlob().text()));
+    ok('La sauvegarde contient toujours transferts et comptes', [sauv.transfers.length, sauv.comptes.length], [1, 5]);
     await contexte.close();
   }
 
@@ -365,12 +378,12 @@ try {
       transferts: localStorage.getItem('budget_transfers'),
       pro: Object.keys(proNames).sort().join(','),
     }));
-    ok('v22 → v23 : 4 entrées + la nouvelle', r.entrees, 5);
-    ok('v22 → v23 : comptes des entrées conservés', r.comptes, DONNEES.budget_entries.map(e => e.id + ':' + e.acc).sort().join(','));
-    ok('v22 → v23 : prévisions intactes', r.prevu, JSON.stringify(DONNEES.budget_planned));
-    ok('v22 → v23 : notes intactes', r.notes, JSON.stringify(DONNEES.budget_notes));
-    ok('v22 → v23 : transferts intacts', r.transferts, JSON.stringify(DONNEES.budget_transfers));
-    ok('v22 → v23 : noms Pro conservés', r.pro, 'doudou,saveur royale');
+    ok('v22 → v24 : 4 entrées + la nouvelle', r.entrees, 5);
+    ok('v22 → v24 : comptes des entrées conservés', r.comptes, DONNEES.budget_entries.map(e => e.id + ':' + e.acc).sort().join(','));
+    ok('v22 → v24 : prévisions intactes', r.prevu, JSON.stringify(DONNEES.budget_planned));
+    ok('v22 → v24 : notes intactes', r.notes, JSON.stringify(DONNEES.budget_notes));
+    ok('v22 → v24 : transferts intacts', r.transferts, JSON.stringify(DONNEES.budget_transfers));
+    ok('v22 → v24 : noms Pro conservés', r.pro, 'doudou,saveur royale');
     await contexte.close();
   }
 } finally {
