@@ -173,22 +173,16 @@ try {
       [recKey({ type: 'depense', desc: 'Abonnement Claude' }), recKey({ type: 'depense', desc: 'Abonnement Netflix' })],
       ['depense|claude', 'depense|netflix']);
 
-    // --- Comparaison avec un relevé ---
-    entries = [
-      { id: 1, date: '2026-10-29', type: 'depense', cat: 'Alimentation', amount: 4300, desc: 'Maquis' },
-      { id: 2, date: '2026-10-31', type: 'depense', cat: 'Alimentation', amount: 6500, desc: 'Courses' }
-    ];
-    /* Années écrites en entier : l'horloge du test est au 20/10, un « 28/10 » seul
-       serait lu comme le 28/10 de l'an passé (jamais de date future). */
-    const rel = compareReleve('Maquis Sandy -4300 28/10/2026\nMaquis Sandy -4300 28/10/2026\nCarrefour -6500 20/10/2026\n' +
-      'De Doudou +16000 31/10/2026\nDépôt +20000 27/10/2026\nTransfert vers carte prépayée -6000 31/10/2026\nBonjour');
-    ok('Relevé : saisi à 1 jour près, une entrée ne sert qu\'une fois, trop loin = manquant',
-      rel.map(r => r.etat), ['saisi', 'manquant', 'manquant', 'manquant', 'interne', 'interne', 'illisible']);
-    ok('Relevé : seules les manquantes sont cochées', rel.map(r => r.coche), [false, true, true, true, false, false, false]);
-    ok('Relevé : le sens vient du signe', rel[3].p.type, 'gain');
-    proNames = { 'fifi': 1 };
-    const relPro = compareReleve('De Fifi +12120 20/10/2026\nDe Doudou +16000 31/10/2026');
-    ok('Relevé : nom marqué Pro mis de côté, jamais coché', relPro.map(r => r.etat + ':' + r.coche), ['pro:false', 'manquant:true']);
+    // --- Récurrentes : un achat fréquent n'est pas une opération mensuelle (v24) ---
+    entries = [];
+    ['09', '10'].forEach((m, a) => {
+      [3, 7, 11, 15].forEach(d => entries.push({ id: entries.length + 1, date: '2026-' + m + '-' + String(d).padStart(2, '0'), type: 'depense', cat: 'Alcool', amount: 3000, desc: 'Bière' }));
+      entries.push({ id: 50 + a, date: '2026-' + m + '-06', type: 'depense', cat: 'Autre', amount: 9000, desc: 'Tontine Awa' });
+    });
+    recurrents = []; recIgnored = {};
+    ok('Achat fréquent (4 fois par mois) non proposé, opération mensuelle proposée', suggestRecurrents().map(x => x.desc), ['Tontine Awa']);
+
+    // --- Noms Pro ---
     ok('Nom pro : « De », « À », « Paiement » ignorés', [proKey('De Fifi'), proKey('À Green Shop'), proKey('Paiement SANDY BOISSON')], ['fifi', 'green shop', 'sandy boisson']);
     proNames = {};
 
@@ -226,27 +220,17 @@ try {
     ok('« Plus tard » : rappel repoussé', document.getElementById('lite-point-banner').style.display, 'none');
     pointSnooze = null; checkpoints = [];
 
-    // --- Comptes ---
-    ok('5 comptes par défaut', comptes.map(c => c.name), ['Wave 151202', 'Wave 5747', 'Orange Money', 'Banque', 'Liquide']);
+    // --- Un seul solde global (v24) : les anciens comptes et transferts ne le changent pas ---
     entries = [
       { id: 1, date: '2026-10-05', type: 'gain', cat: 'Salaire', amount: 140800, desc: 'Salaire', acc: 'banque' },
       { id: 2, date: '2026-10-06', type: 'depense', cat: 'Alimentation', amount: 4300, desc: 'Maquis', acc: 'wave2' },
       { id: 3, date: '2026-10-07', type: 'depense', cat: 'Transport', amount: 2000, desc: 'Taxi' }
     ];
-    transfers = []; accCps = {}; checkpoints = [];
-    ok('Transfert refusé vers le même compte', addTransfer('wave2', 'wave2', 1000, '2026-10-08'), 'Choisis deux comptes différents.');
-    ok('Transfert accepté', addTransfer('banque', 'wave2', 20000, '2026-10-08'), null);
-    ok('Soldes par compte sans pointage', [compteSolde('banque'), compteSolde('wave2'), compteSolde('cash')], [120800, 15700, 0]);
-    ok('Un transfert ne change pas le solde total', soldeActuel(), 140800 - 4300 - 2000);
-    // pointage compte par compte
-    const total = pointerComptes({ wave1: 5, wave2: 13639, om: 0, banque: 593365, cash: 25000 });
-    ok('Pointage : total des comptes', total, 632009);
-    const mk = accCps.wave2.mark;
-    entries.push({ id: mk + 1, date: today(), type: 'depense', cat: 'Alimentation', amount: 639, desc: 'Pain', acc: 'wave2' });
-    entries.push({ id: mk - 5, date: today(), type: 'depense', cat: 'Alimentation', amount: 9999, desc: 'Saisie d\'avant', acc: 'wave2' });
-    transfers.push({ id: mk + 2, date: today(), from: 'wave2', to: 'cash', amount: 3000, desc: '' });
-    ok('Après pointage : seules les opérations créées ensuite comptent', [compteSolde('wave2'), compteSolde('cash')], [13639 - 639 - 3000, 28000]);
-    transfers = []; accCps = {};
+    checkpoints = []; transfers = [];
+    ok('Solde global : opérations avec et sans ancien compte', soldeActuel(), 134500);
+    transfers = [{ id: 4, date: '2026-10-08', from: 'banque', to: 'wave2', amount: 20000, desc: '' }];
+    ok('Solde global : un ancien transfert ne change rien', soldeActuel(), 134500);
+    transfers = [];
 
     // --- Notes ---
     ok('Notes valides seulement', sanitizeNotes([{ id: 1, date: '2026-10-20', text: 'Rembourser Koffi' }, { date: 'x', text: 'a' }, { id: 3, date: '2026-10-21', text: '  ' }]).length, 1);

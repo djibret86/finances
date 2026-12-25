@@ -30,7 +30,7 @@ const DONNEES = {
   budget_targets: { Alimentation: 60000 },
   budget_pro_names: { doudou: 1, 'saveur royale': 1 },
   budget_notes: [{ id: 1760000000000020, date: '2026-10-19', text: 'Penser au loyer' }],
-  budget_transfers: [{ id: 1760000000000030, date: '2026-10-19', from: 'wave2', to: 'cash', amount: 3000 }],
+  budget_transfers: [{ id: 1760000000000030, date: '2026-10-19', from: 'wave2', to: 'cash', amount: 3000, desc: '' }],
   budget_checkpoints: [{ date: '2026-10-01', real: 50000, mark: 1759000000000000, ecart: 0, recorded: false }],
 };
 const SEED = `(() => {
@@ -101,7 +101,7 @@ async function cheminEchoue(nom, { prep, action, msgId }) {
 }
 
 try {
-  // ===== 1. Les 12 chemins d'enregistrement des opérations =====
+  // ===== 1. Les 11 chemins d'enregistrement des opérations =====
   await cheminEchoue('1. Corriger une entrée (repairOne)', {
     action: p => p.evaluate(() => repairOne(1760000000000001)),
   });
@@ -129,23 +129,19 @@ try {
   await cheminEchoue('7. Raccourci (useShortcut)', {
     action: p => p.evaluate(() => useShortcut(0)), msgId: 'hero-msg',
   });
-  await cheminEchoue('8. Ajout depuis un relevé (addReleve)', {
-    prep: async p => { await p.evaluate(() => { goNav('plus'); document.getElementById('releve-input').value = 'Pharmacie -7000 19/10'; runReleve(); }); },
-    action: p => p.evaluate(() => addReleve()), msgId: 'releve-msg',
-  });
-  await cheminEchoue('9. Supprimer une journée (deleteByDay)', {
+  await cheminEchoue('8. Supprimer une journée (deleteByDay)', {
     action: async p => { await p.evaluate(() => { goNav('plus'); document.getElementById('del-day').value = '2026-10-19'; deleteByDay(); }); await confirmer(p); },
     msgId: 'del-msg',
   });
-  await cheminEchoue('10. Supprimer un mois (deleteByMonth)', {
+  await cheminEchoue('9. Supprimer un mois (deleteByMonth)', {
     action: async p => { await p.evaluate(() => { goNav('plus'); document.getElementById('del-month').value = '10'; document.getElementById('del-year').value = '2026'; deleteByMonth(); }); await confirmer(p); },
     msgId: 'del-msg',
   });
-  await cheminEchoue('11. Supprimer les entrées filtrées (deleteFiltered)', {
+  await cheminEchoue('10. Supprimer les entrées filtrées (deleteFiltered)', {
     action: async p => { await p.evaluate(() => { goNav('plus'); deleteFiltered(); }); await confirmer(p); },
     msgId: 'del-msg',
   });
-  await cheminEchoue('12. Effacer toutes les entrées (clearEntriesOnly)', {
+  await cheminEchoue('11. Effacer toutes les entrées (clearEntriesOnly)', {
     action: async p => { await p.evaluate(() => { goNav('plus'); clearEntriesOnly(); }); await confirmer(p); },
     msgId: 'del-msg',
   });
@@ -180,6 +176,76 @@ try {
     await contexte.close();
   }
 
+  // ===== Filet général (v24) : les actions sans message ne montrent jamais un faux changement =====
+  for (const [nom, action, valider] of [
+    ['Supprimer une entrée', 'deleteEntry(1760000000000002)'],
+    ['Modifier une entrée', "openEdit(1760000000000002); document.getElementById('edit-amount').value = '9999'; saveEdit()"],
+    ['Changer un budget', "budgets.Alimentation = 1; saveBudgets().then(renderBudgets)"],
+    ['Valider une prévision', 'validatePlanned(1760000000000010)', true],
+  ]) {
+    // Pire cas : seule l'écriture des entrées échoue (la plus grosse), les autres passent.
+    for (const mode of ['tout', 'entrees']) {
+      if (mode === 'entrees' && !valider) continue;
+      const { page, contexte } = await ouvrir();
+      await page.touchscreen.tap(5, 5);   // l'utilisateur a touché l'écran : ce n'est pas une écriture de démarrage
+      const lireTout = () => page.evaluate(() => JSON.stringify(Object.keys(localStorage).filter(k => k.startsWith('budget_') && k !== 'budget_mode').sort().map(k => [k, localStorage.getItem(k)])));
+      const avant = await lireTout();
+      if (mode === 'tout') await plein(page, true);
+      else await page.evaluate(() => localStorage.setItem('__quota', String(Object.keys(localStorage).filter(k => k.startsWith('budget_')).reduce((t, k) => t + localStorage.getItem(k).length, 0))));
+      await page.evaluate(a => { window.eval(a); }, action);
+      if (valider) await confirmer(page);
+      await page.waitForTimeout(900);
+      const n = nom + (valider ? (mode === 'tout' ? ' (mémoire pleine)' : ' (une écriture sur deux passe)') : '');
+      ok(`${n} — données intactes`, await lireTout() === avant, true);
+      ok(`${n} — l'app montre ce qui est enregistré`, [await memoireEgaleDisque(page), await memoireEgaleDisque(page, 'budget_planned', 'planned'), await memoireEgaleDisque(page, 'budget_transfers', 'transfers'), await memoireEgaleDisque(page, 'budget_targets', 'budgets')], [true, true, true, true]);
+      ok(`${n} — « Non enregistré » affiché`, /Non enregistré/.test(await texteModal(page)), true);
+      await contexte.close();
+    }
+  }
+  {
+    const { page, contexte } = await ouvrir();
+    await page.touchscreen.tap(5, 5);
+    await plein(page, true);
+    await page.evaluate(() => { goNav('notes'); document.getElementById('note-input').value = 'Rappeler Awa'; submitNote(); });
+    await page.waitForTimeout(400);
+    ok('Note, mémoire pleine — le texte reste dans le champ', await page.inputValue('#note-input'), 'Rappeler Awa');
+    ok('Note, mémoire pleine — pas affichée comme enregistrée', await memoireEgaleDisque(page, 'budget_notes', 'notes'), true);
+    await contexte.close();
+  }
+  {
+    // Une écriture automatique au démarrage qui échoue ne doit pas recharger l'app en boucle.
+    const { page, contexte } = await ouvrir();
+    await page.evaluate(() => { localStorage.setItem('budget_recurrents', JSON.stringify([{ id: 900, type: 'depense', cat: 'Logement', desc: 'Loyer', word: 'loyer', amount: 150000, day: 5, gen: [] }])); });
+    await plein(page, true);
+    let chargements = 0; page.on('load', () => chargements++);
+    await page.reload(); await page.waitForTimeout(1200);
+    ok('Démarrage mémoire pleine — un seul chargement, pas de boucle', chargements, 1);
+    await contexte.close();
+  }
+
+  // ===== Comptes séparés retirés (v24) : plus affichés, rien d'effacé =====
+  {
+    const { page, contexte } = await ouvrir();
+    const txt = await page.evaluate(() => { goNav('plus'); document.querySelectorAll('details').forEach(d => d.open = true); const p = document.body.innerText; goNav('accueil'); return p + document.body.innerText; });
+    ok('Plus de Wave 151202, Wave 5747 ni « Mes comptes » à l\'écran', /Wave 151202|Wave 5747|Mes comptes/.test(txt), false);
+    await page.evaluate(() => { openEdit(1760000000000002); document.getElementById('edit-amount').value = '2500'; saveEdit(); });
+    await page.waitForTimeout(300);
+    const e = JSON.parse(await stocke(page)).find(x => x.id === 1760000000000002);
+    ok('Modifier une ancienne entrée garde son rattachement', [e.amount, e.acc], [2500, 'wave1']);
+    const sauv = await page.evaluate(async () => JSON.parse(await backupBlob().text()));
+    ok('La sauvegarde contient toujours transferts et comptes', [sauv.transfers.length, sauv.comptes.length], [1, 5]);
+    await contexte.close();
+  }
+
+  // ===== Accueil (v24) : la saisie est visible sans défiler =====
+  {
+    const { page, contexte } = await ouvrir();
+    const y = await page.evaluate(() => document.querySelector('.add-btn').getBoundingClientRect().bottom);
+    const nav = await page.evaluate(() => document.querySelector('.nav-btn').getBoundingClientRect().top);
+    ok(`Accueil — bouton + visible sans défiler (bas à ${Math.round(y)} px, barre à ${Math.round(nav)} px)`, y < nav, true);
+    await contexte.close();
+  }
+
   // ===== Non-régression : mémoire disponible, tout s'enregistre =====
   {
     const { page, contexte } = await ouvrir();
@@ -200,7 +266,7 @@ try {
     ok('Nouvel essai réussi — 7 entrées, sans doublon', JSON.parse(await stocke(page)).length, 7);
     ok('Nouvel essai réussi — bandeau d\'alerte retiré', await page.locator('#storage-bar').isVisible(), false);
     await page.evaluate(() => { goNav('plus'); document.getElementById('del-day').value = '2026-10-20'; deleteByDay(); }); await confirmer(page);
-    ok('Suppression normale — « 3 supprimée(s) »', await page.evaluate(() => document.getElementById('del-msg').innerText), '3 supprimée(s).');
+    ok('Suppression normale — « 3 supprimée(s) »', await page.evaluate(() => document.getElementById('del-msg').textContent), '3 supprimée(s).');
     ok('Suppression normale — 4 entrées restantes', JSON.parse(await stocke(page)).length, 4);
     await contexte.close();
   }
@@ -268,8 +334,8 @@ try {
   {
     const { page, contexte } = await ouvrir();
     const long = 'Paiement marchand Supermarché Grand Bassam Avenue Principale Zone 4';   // plus de 60 caractères
-    const lignes = ['De A Koffi +5000 19/10', 'De 0707070707 +3000 19/10', long + ' -2000 19/10'];
-    await page.evaluate(t => { goNav('plus'); document.getElementById('releve-input').value = t; runReleve(); RELEVE.forEach((r, i) => toggleProReleve(i)); }, lignes.join('\n'));
+    const lignes = ['De A Koffi', 'De 0707070707', long];
+    await page.evaluate(t => { goNav('plus'); t.forEach(n => { document.getElementById('pro-name-input').value = n; ajouterNomPro(); }); }, lignes);
     await page.waitForTimeout(300);
     const avant = await page.evaluate(() => Object.keys(proNames).length);
     await page.reload(); await page.waitForTimeout(600);
@@ -312,12 +378,12 @@ try {
       transferts: localStorage.getItem('budget_transfers'),
       pro: Object.keys(proNames).sort().join(','),
     }));
-    ok('v22 → v23 : 4 entrées + la nouvelle', r.entrees, 5);
-    ok('v22 → v23 : comptes des entrées conservés', r.comptes, DONNEES.budget_entries.map(e => e.id + ':' + e.acc).sort().join(','));
-    ok('v22 → v23 : prévisions intactes', r.prevu, JSON.stringify(DONNEES.budget_planned));
-    ok('v22 → v23 : notes intactes', r.notes, JSON.stringify(DONNEES.budget_notes));
-    ok('v22 → v23 : transferts intacts', r.transferts, JSON.stringify(DONNEES.budget_transfers));
-    ok('v22 → v23 : noms Pro conservés', r.pro, 'doudou,saveur royale');
+    ok('v22 → v24 : 4 entrées + la nouvelle', r.entrees, 5);
+    ok('v22 → v24 : comptes des entrées conservés', r.comptes, DONNEES.budget_entries.map(e => e.id + ':' + e.acc).sort().join(','));
+    ok('v22 → v24 : prévisions intactes', r.prevu, JSON.stringify(DONNEES.budget_planned));
+    ok('v22 → v24 : notes intactes', r.notes, JSON.stringify(DONNEES.budget_notes));
+    ok('v22 → v24 : transferts intacts', r.transferts, JSON.stringify(DONNEES.budget_transfers));
+    ok('v22 → v24 : noms Pro conservés', r.pro, 'doudou,saveur royale');
     await contexte.close();
   }
 } finally {
