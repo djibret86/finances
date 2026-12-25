@@ -682,6 +682,9 @@ details[open] summary::after{transform:rotate(-135deg)}
 
   <!-- Rappel de sauvegarde : masque tant qu'il n'y a rien a dire. Les donnees
      vivent en localStorage, l'export JSON est le seul filet. -->
+  <button type="button" class="card banner-btn alert-danger" id="drive-conflit" style="display:none" onclick="resoudreConflit()">
+    <span>☁️ Sauvegarde Drive en pause : une autre a été faite depuis un autre appareil.</span><span>Choisir →</span>
+  </button>
 <div class="card banner-btn alert-warn" id="backup-reminder" style="display:none;align-items:center;gap:10px">
   <span id="backup-reminder-text" style="flex:1;min-width:0"></span>
   <button class="btn btn-sm" onclick="shareBackup()" style="flex:0 0 auto">Sauvegarder</button>
@@ -966,6 +969,12 @@ details[open] summary::after{transform:rotate(-135deg)}
     <details class="plus-group" open>
       <summary>Mes données</summary>
       <div class="plus-intro">Sauvegarde, historique complet, pointages et suppression.</div>
+      <div class="card" id="drive-card">
+        <div class="section-title">Sauvegarde automatique (Google Drive)</div>
+        <div id="drive-body"></div>
+        <div id="drive-msg" role="status" style="font-size:13px;line-height:1.5;margin-top:8px"></div>
+      </div>
+
       <div class="card">
         <div class="section-title">Export & sauvegarde</div>
         <div id="last-backup" style="font-size:13px;color:var(--text-3);margin:-6px 0 12px"></div>
@@ -1183,6 +1192,103 @@ details[open] summary::after{transform:rotate(-135deg)}
 //# sourceMappingURL=chart.umd.js.map
 
 </script>
+<!-- Script a installer dans le compte Google de l'utilisateur (Plus > Sauvegarde
+     automatique > Copier le script). Il n'est jamais execute ici. __CLE__ est remplace
+     par une cle tiree au sort sur l'appareil, qui n'est donc jamais dans ce depot. -->
+<script type="text/plain" id="drive-script">
+/* Sauvegarde automatique de l'application Finances.
+   Ce script range les sauvegardes dans ton Google Drive, dossier « Sauvegardes Finances ».
+   La cle ci-dessous est secrete : ne partage pas ce script. */
+var CLE = '__CLE__';
+var DOSSIER = 'Sauvegardes Finances';
+var MAX_JOUR = 10;    // sauvegardes gardees pour le jour le plus recent
+var MAX_JOURS = 60;   // puis une par jour, sur 60 jours
+
+function doGet() {
+  return ContentService.createTextOutput('Sauvegarde Finances : le script est bien installe. Copie l\'adresse de cette page dans l\'application.');
+}
+
+function doPost(e) {
+  var verrou = LockService.getScriptLock();
+  try {
+    verrou.waitLock(20000);
+    var d = JSON.parse(e.postData.contents);
+    if (d.cle !== CLE) return repondre({ ok: false, erreur: 'cle' });
+    if (d.action === 'tester') { dossier(); return repondre({ ok: true }); }
+    if (d.action === 'envoyer') return repondre(envoyer(d));
+    if (d.action === 'liste') return repondre({ ok: true, liste: fichiers().map(resume) });
+    if (d.action === 'lire') return repondre(lire(d.nom));
+    return repondre({ ok: false, erreur: 'action' });
+  } catch (err) {
+    return repondre({ ok: false, erreur: String(err && err.message || err) });
+  } finally {
+    verrou.releaseLock();
+  }
+}
+
+function envoyer(d) {
+  if (!d.rev || !d.donnees || !Array.isArray(d.donnees.entries) || !d.donnees.entries.length) return { ok: false, erreur: 'donnees' };
+  var props = PropertiesService.getScriptProperties(), rev = props.getProperty('REV');
+  var liste = fichiers();
+  /* L'appareil doit connaitre la derniere sauvegarde ; sinon une autre a ete faite ailleurs. */
+  if (rev && liste.length && !d.force && (d.bases || []).indexOf(rev) === -1) {
+    return { ok: false, conflit: true, derniere: resume(liste[0]) };
+  }
+  var nom = 'finances_' + new Date().toISOString().replace(/[:.]/g, '-') + '.json';
+  var f = dossier().createFile(nom, JSON.stringify(d.donnees), 'application/json');
+  f.setDescription(JSON.stringify({ entrees: d.donnees.entries.length, appareil: String(d.appareil || '').slice(0, 40) }));
+  props.setProperty('REV', String(d.rev));
+  ranger([f].concat(liste));
+  return { ok: true, date: f.getDateCreated().toISOString(), entrees: d.donnees.entries.length };
+}
+
+function lire(nom) {
+  var f = fichiers().filter(function (x) { return x.getName() === nom; })[0];
+  if (!f) return { ok: false, erreur: 'introuvable' };
+  return { ok: true, rev: PropertiesService.getScriptProperties().getProperty('REV'), donnees: JSON.parse(f.getBlob().getDataAsString('UTF-8')) };
+}
+
+function dossier() {
+  var props = PropertiesService.getScriptProperties(), id = props.getProperty('DOSSIER');
+  if (id) {
+    try { var d = DriveApp.getFolderById(id); if (!d.isTrashed()) return d; } catch (err) {}
+  }
+  var n = DriveApp.createFolder(DOSSIER);
+  props.setProperty('DOSSIER', n.getId());
+  return n;
+}
+
+/* Seulement les sauvegardes faites par ce script, la plus recente d'abord. */
+function fichiers() {
+  var it = dossier().getFiles(), out = [];
+  while (it.hasNext()) {
+    var f = it.next();
+    if (/^finances_\d{4}-\d{2}-\d{2}T[\d-]+Z\.json$/.test(f.getName()) && !f.isTrashed()) out.push(f);
+  }
+  return out.sort(function (a, b) { return a.getName() < b.getName() ? 1 : -1; });
+}
+
+function resume(f) {
+  var i = {};
+  try { i = JSON.parse(f.getDescription() || '{}'); } catch (err) {}
+  return { nom: f.getName(), date: f.getDateCreated().toISOString(), entrees: i.entrees || 0, appareil: i.appareil || '' };
+}
+
+/* Met a la corbeille de Drive (recuperable 30 jours) les sauvegardes en trop. */
+function ranger(liste) {
+  var jours = [], n = {};
+  liste.forEach(function (f) {
+    var j = f.getName().slice(9, 19);
+    if (!n[j]) { n[j] = 0; jours.push(j); }
+    n[j]++;
+    if (jours.length > MAX_JOURS || n[j] > (j === jours[0] ? MAX_JOUR : 1)) f.setTrashed(true);
+  });
+}
+
+function repondre(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+</script>
 <script>
 "use strict";
 
@@ -1199,7 +1305,7 @@ var THEME = { warn:'#B8741A', text:'#0C1017', text3:'#6b6b70', surface:'#fff', c
 var MAX_SANE_AMOUNT = 5000000;
 /* A bumper en meme temps que CACHE dans sw.js — c'est le seul moyen de
    distinguer « le correctif ne marche pas » de « le telephone sert du cache ». */
-var APP_VERSION = 'v24';
+var APP_VERSION = 'v25';
 
 var CAT_COLORS = {
   'Achat':'#C1553F','Alimentation':'#E8794F','Alcool':'#A23B5A','Transport':'#4A6FA5','Logement':'#8E6CB8',
@@ -1464,6 +1570,7 @@ function noterAvant(key){
 function finJournal(){
   var j = journal, agir = journalEchec && !echecTraite && aGeste;
   journal = null;
+  if(j && !journalEchec) planifierDrive();
   if(!agir) return;
   var photo = photoStockage();
   if(photo) Object.keys(j).forEach(function(k){ if(j[k] === null) delete photo[k]; else photo[k] = j[k]; });
@@ -4420,10 +4527,12 @@ function exportCSV(){
   var b = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
   downloadBlob(b, 'finances_' + today() + '.csv');
 }
-function backupBlob(){
-  var d = { entries: entries, budgets: budgets, shortcuts: shortcuts, planned: planned,
+function donneesSauvegarde(){
+  return { entries: entries, budgets: budgets, shortcuts: shortcuts, planned: planned,
             learnedCats: learnedCats, checkpoints: checkpoints, customCats: customCats, recurrents: recurrents, recIgnored: recIgnored, notes: notes, proNames: proNames, comptes: comptes, transfers: transfers, accCps: accCps, exported_at: new Date().toISOString() };
-  return new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' });
+}
+function backupBlob(){
+  return new Blob([JSON.stringify(donneesSauvegarde(), null, 2)], { type: 'application/json' });
 }
 function backupName(){ return 'finances_backup_' + today() + '.json'; }
 function markBackedUp(){
@@ -4502,6 +4611,13 @@ function renderBackupReminder(){
   var t = today();
   /* Rien a proteger, ou rappel repousse : on se tait. */
   if(!entries.length || (snoozeUntil && snoozeUntil > t)){ el.style.display = 'none'; return; }
+  /* Drive actif et en etat de marche : rien a reclamer, meme sans saisie recente. */
+  if(drive.actif && !(drive.erreur && drive.dernier && daysBetween(jourLocal(drive.dernier), t) >= 2)){ el.style.display = 'none'; return; }
+  if(drive.actif){
+    el.style.display = 'flex';
+    document.getElementById('backup-reminder-text').innerHTML = '☁️ La sauvegarde Drive échoue depuis le <b>' + fmtDateFR(jourLocal(drive.dernier)) + '</b>. Fais-en une à la main.';
+    return;
+  }
 
   /* Sans sauvegarde connue, on date l'anciennete depuis la premiere entree :
      une app installee hier n'a pas a reclamer un export. */
@@ -4626,78 +4742,7 @@ function importJSON(ev){
   var reader = new FileReader();
   reader.onload = function(){
     try {
-      var d = JSON.parse(reader.result);
-      if(!Array.isArray(d.entries)) throw new Error('structure invalide');
-      var E = sanitizeList(d.entries), P = sanitizeList(d.planned || []);
-      var dropMsg = (E.dropped + P.dropped) ? '\n⚠️ ' + (E.dropped + P.dropped) + ' ligne(s) corrompue(s) ignorée(s).' : '';
-      /* Noms Pro : absents (sauvegarde d'avant la v20) ou illisibles, on garde ceux du telephone. */
-      var PNR = sanitizeProNames(d.proNames);
-      if(d.proNames !== undefined && !PNR.ok) dropMsg += '\n⚠️ Liste des noms « Pro » illisible : ignorée, celle du téléphone est conservée.';
-      else if(PNR.rejetes) dropMsg += '\n⚠️ ' + PNR.rejetes + ' nom(s) « Pro » invalide(s) ignoré(s).';
-      uiConfirm('Sauvegarde : ' + E.clean.length + ' entrée(s) · ' + P.clean.length + ' prévision(s)' + dropMsg + '\n\nRemplacer les données actuelles ou fusionner ?', 'Remplacer', 'Fusionner').then(function(rep){
-        /* Categories perso d'abord : sanitizeBudgets et sanitizeLearned ecartent
-           tout ce qui pointe vers une categorie inconnue. */
-        var CC = sanitizeCustomCats(d.customCats);
-        if(rep) customCats = CC;
-        else ['gain', 'depense'].forEach(function(t){
-          CC[t].forEach(function(c){ if(!findCustom(t, c.name) && CATS[t].indexOf(c.name) === -1) customCats[t].push(c); });
-        });
-        applyCustomCats();
-        if(rep){
-          entries = E.clean; planned = P.clean;
-          budgets = sanitizeBudgets(d.budgets);
-          if(Array.isArray(d.shortcuts)) shortcuts = d.shortcuts.filter(function(s){ return typeof s === 'string' && parseQuickLine(s); });
-        } else {
-          var ids = {}; entries.forEach(function(e){ ids[e.id] = 1; });
-          E.clean.forEach(function(e){ if(!ids[e.id]) entries.push(e); });
-          var pids = {}; planned.forEach(function(p){ pids[p.id] = 1; });
-          P.clean.forEach(function(p){ if(!pids[p.id]) planned.push(p); });
-          var nb = sanitizeBudgets(d.budgets);
-          Object.keys(nb).forEach(function(k){ budgets[k] = nb[k]; });
-        }
-        /* Les categories apprises voyagent avec la sauvegarde, sinon restaurer
-           sur un nouveau telephone effacerait tout ce que l'app a retenu. */
-        var LC = sanitizeLearned(d.learnedCats);
-        if(rep) learnedCats = LC;
-        else Object.keys(LC).forEach(function(k){ learnedCats[k] = LC[k]; });
-        /* Pointages : remplaces, ou fusionnes sans doublon (la marque est unique). */
-        var CP = sanitizeCheckpoints(d.checkpoints);
-        if(rep) checkpoints = CP;
-        else {
-          var marks = {}; checkpoints.forEach(function(c){ marks[c.mark] = 1; });
-          CP.forEach(function(c){ if(!marks[c.mark]) checkpoints.push(c); });
-          checkpoints.sort(function(a, b){ return a.mark - b.mark; });
-        }
-        sortEntries();
-        planned.sort(function(a, b){ return a.date.localeCompare(b.date); });
-        syncIdCounter();
-        var RC = sanitizeRecurrents(d.recurrents), NT = sanitizeNotes(d.notes);
-        var CO = sanitizeComptes(d.comptes), TR = sanitizeTransfers(d.transfers), AC = sanitizeAccCps(d.accCps);
-        if(rep){ if(CO) comptes = CO; transfers = TR; accCps = AC; }
-        else {
-          (CO || []).forEach(function(c){ if(!compteNom(c.id)) comptes.push(c); });
-          TR.forEach(function(x){ if(!transfers.some(function(y){ return y.id === x.id; })) transfers.push(x); });
-          Object.keys(AC).forEach(function(k){ if(!accCps[k]) accCps[k] = AC[k]; });
-        }
-        if(PNR.ok){
-          if(rep) proNames = PNR.clean;
-          else Object.keys(PNR.clean).forEach(function(k){ proNames[k] = 1; });
-        }
-        if(rep){ recurrents = RC; notes = NT; recIgnored = (d.recIgnored && typeof d.recIgnored === 'object') ? d.recIgnored : {}; }
-        else {
-          RC.forEach(function(x){ if(!recurrents.some(function(y){ return y.id === x.id; })) recurrents.push(x); });
-          NT.forEach(function(x){ if(!notes.some(function(y){ return y.id === x.id; })) notes.push(x); });
-        }
-        soldeConnu = soldeActuel();   // une restauration n'est pas une depense : pas de question
-        var photo = photoStockage();
-        return Promise.all([save(), saveBudgets(), saveShortcuts(), savePlanned(), saveLearned(), saveCheckpoints(), saveCustomCats(), saveRecurrents(), saveNotes(), saveProNames(), saveComptes()]).then(function(r){
-          if(!tousOK(r)){ annulerEcriture(photo, msg, MSG_IMPORT_ANNULE); return; }
-          updateCats();
-          msg.style.color = GAIN_COL;
-          msg.textContent = '✓ Restauré — ' + entries.length + ' entrée(s), ' + planned.length + ' prévision(s).';
-          renderAll();
-        });
-      });
+      restaurerDonnees(JSON.parse(reader.result), msg);
     } catch(err){
       msg.style.color = DEP_COL;
       msg.textContent = 'Fichier invalide : ' + err.message;
@@ -4705,6 +4750,84 @@ function importJSON(ev){
   };
   reader.readAsText(f);
   ev.target.value = '';
+}
+/* Coeur commun de la restauration (fichier ou Google Drive). Rend true si les donnees
+   ont ete restaurees, false si l'utilisateur annule ou si l'ecriture echoue. */
+function restaurerDonnees(d, msg){
+  if(!d || !Array.isArray(d.entries)) throw new Error('structure invalide');
+  var E = sanitizeList(d.entries), P = sanitizeList(d.planned || []);
+  var dropMsg = (E.dropped + P.dropped) ? '\n⚠️ ' + (E.dropped + P.dropped) + ' ligne(s) corrompue(s) ignorée(s).' : '';
+  /* Noms Pro : absents (sauvegarde d'avant la v20) ou illisibles, on garde ceux du telephone. */
+  var PNR = sanitizeProNames(d.proNames);
+  if(d.proNames !== undefined && !PNR.ok) dropMsg += '\n⚠️ Liste des noms « Pro » illisible : ignorée, celle du téléphone est conservée.';
+  else if(PNR.rejetes) dropMsg += '\n⚠️ ' + PNR.rejetes + ' nom(s) « Pro » invalide(s) ignoré(s).';
+  return uiChoice('Sauvegarde : ' + E.clean.length + ' entrée(s) · ' + P.clean.length + ' prévision(s)' + dropMsg + '\n\nRemplacer les données actuelles ou fusionner ?', 'Remplacer', 'Fusionner', 'Annuler').then(function(choix){
+    if(choix === 'cancel') return false;
+    var rep = choix === 'ok';
+    /* Categories perso d'abord : sanitizeBudgets et sanitizeLearned ecartent
+       tout ce qui pointe vers une categorie inconnue. */
+    var CC = sanitizeCustomCats(d.customCats);
+    if(rep) customCats = CC;
+    else ['gain', 'depense'].forEach(function(t){
+      CC[t].forEach(function(c){ if(!findCustom(t, c.name) && CATS[t].indexOf(c.name) === -1) customCats[t].push(c); });
+    });
+    applyCustomCats();
+    if(rep){
+      entries = E.clean; planned = P.clean;
+      budgets = sanitizeBudgets(d.budgets);
+      if(Array.isArray(d.shortcuts)) shortcuts = d.shortcuts.filter(function(s){ return typeof s === 'string' && parseQuickLine(s); });
+    } else {
+      var ids = {}; entries.forEach(function(e){ ids[e.id] = 1; });
+      E.clean.forEach(function(e){ if(!ids[e.id]) entries.push(e); });
+      var pids = {}; planned.forEach(function(p){ pids[p.id] = 1; });
+      P.clean.forEach(function(p){ if(!pids[p.id]) planned.push(p); });
+      var nb = sanitizeBudgets(d.budgets);
+      Object.keys(nb).forEach(function(k){ budgets[k] = nb[k]; });
+    }
+    /* Les categories apprises voyagent avec la sauvegarde, sinon restaurer
+       sur un nouveau telephone effacerait tout ce que l'app a retenu. */
+    var LC = sanitizeLearned(d.learnedCats);
+    if(rep) learnedCats = LC;
+    else Object.keys(LC).forEach(function(k){ learnedCats[k] = LC[k]; });
+    /* Pointages : remplaces, ou fusionnes sans doublon (la marque est unique). */
+    var CP = sanitizeCheckpoints(d.checkpoints);
+    if(rep) checkpoints = CP;
+    else {
+      var marks = {}; checkpoints.forEach(function(c){ marks[c.mark] = 1; });
+      CP.forEach(function(c){ if(!marks[c.mark]) checkpoints.push(c); });
+      checkpoints.sort(function(a, b){ return a.mark - b.mark; });
+    }
+    sortEntries();
+    planned.sort(function(a, b){ return a.date.localeCompare(b.date); });
+    syncIdCounter();
+    var RC = sanitizeRecurrents(d.recurrents), NT = sanitizeNotes(d.notes);
+    var CO = sanitizeComptes(d.comptes), TR = sanitizeTransfers(d.transfers), AC = sanitizeAccCps(d.accCps);
+    if(rep){ if(CO) comptes = CO; transfers = TR; accCps = AC; }
+    else {
+      (CO || []).forEach(function(c){ if(!compteNom(c.id)) comptes.push(c); });
+      TR.forEach(function(x){ if(!transfers.some(function(y){ return y.id === x.id; })) transfers.push(x); });
+      Object.keys(AC).forEach(function(k){ if(!accCps[k]) accCps[k] = AC[k]; });
+    }
+    if(PNR.ok){
+      if(rep) proNames = PNR.clean;
+      else Object.keys(PNR.clean).forEach(function(k){ proNames[k] = 1; });
+    }
+    if(rep){ recurrents = RC; notes = NT; recIgnored = (d.recIgnored && typeof d.recIgnored === 'object') ? d.recIgnored : {}; }
+    else {
+      RC.forEach(function(x){ if(!recurrents.some(function(y){ return y.id === x.id; })) recurrents.push(x); });
+      NT.forEach(function(x){ if(!notes.some(function(y){ return y.id === x.id; })) notes.push(x); });
+    }
+    soldeConnu = soldeActuel();   // une restauration n'est pas une depense : pas de question
+    var photo = photoStockage();
+    return Promise.all([save(), saveBudgets(), saveShortcuts(), savePlanned(), saveLearned(), saveCheckpoints(), saveCustomCats(), saveRecurrents(), saveNotes(), saveProNames(), saveComptes()]).then(function(r){
+      if(!tousOK(r)){ annulerEcriture(photo, msg, MSG_IMPORT_ANNULE); return false; }
+      updateCats();
+      msg.style.color = GAIN_COL;
+      msg.textContent = '✓ Restauré — ' + entries.length + ' entrée(s), ' + planned.length + ' prévision(s).';
+      renderAll();
+      return true;
+    });
+  });
 }
 
 /* ---------- history + deletion ---------- */
@@ -4913,7 +5036,7 @@ function renderCurrentProTab(){
   else if(id === 'annee') renderYear();
   else if(id === 'budgets') renderBudgets();
   else if(id === 'export'){
-    renderNomsPro(); renderLastBackup(); renderNettoyage(); renderCustomCats(); renderReclass(); renderRepair(); renderCheckpoints(); renderLearned(); renderHist(); }
+    renderNomsPro(); renderDrive(); renderLastBackup(); renderNettoyage(); renderCustomCats(); renderReclass(); renderRepair(); renderCheckpoints(); renderLearned(); renderHist(); }
 }
 function populateSelects(){
   var now = new Date(), cy = now.getFullYear();
@@ -5102,12 +5225,249 @@ function watchColorScheme(){
   else if(mq.addListener) mq.addListener(onChange);
 }
 
+/* ---------- sauvegarde automatique sur Google Drive (v25) ----------
+   L'app n'a pas de serveur et une connexion Google expire au bout d'une heure : elle
+   parle donc a un petit script installe par l'utilisateur dans SON compte Google
+   (texte dans #drive-script). Rien d'autre ne recoit les donnees.
+   - Envoi quelques secondes apres chaque enregistrement, a la fermeture, au retour du
+     reseau et a l'ouverture ; rien n'est envoye si rien n'a change ou si l'app est vide.
+   - Conflits : chaque envoi porte un numero (rev) et les numeros connus de l'appareil
+     (bases). Un numero est retenu AVANT l'envoi : si la reponse se perd en route, l'envoi
+     suivant n'est pas pris pour celui d'un autre appareil.
+   La cle reste sur l'appareil, hors des sauvegardes. */
+var DRIVE_DELAI = 15000, DRIVE_ATTENTES = [60000, 300000, 900000], DRIVE_LIMITE = 45000;
+var drive = {};             // { cle, url, actif, bases, sig, dernier, n, erreur, conflit }
+var driveMinuteur = null, driveEnvoi = null, driveEssais = 0;
+function lireDrive(){
+  try { drive = JSON.parse((STORE_NAME === 'localStorage' && localStorage.getItem('budget_drive')) || '{}') || {}; } catch(e){ drive = {}; }
+}
+lireDrive();   // tout de suite, avant tout affichage : un rendu trop tot tirerait une nouvelle cle et couperait la liaison
+function saveDrive(){ return storageSet('budget_drive', JSON.stringify(drive)); }
+function aleatoire(n){
+  var a = new Uint8Array(n); crypto.getRandomValues(a);
+  return Array.prototype.map.call(a, function(b){ return ('0' + b.toString(16)).slice(-2); }).join('');
+}
+function jourLocal(iso){
+  var d = new Date(iso);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function dateHeure(iso){
+  var d = new Date(iso);
+  return isNaN(d) ? '?' : d.toLocaleDateString('fr-FR') + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+}
+/* Empreinte du contenu, sans la date d'export : dit si quelque chose a change. */
+function signature(d){
+  var c = {}; Object.keys(d).forEach(function(k){ if(k !== 'exported_at') c[k] = d[k]; });
+  var t = JSON.stringify(c), a = 0xdeadbeef, b = 0x41c6ce57;
+  for(var i = 0; i < t.length; i++){ var x = t.charCodeAt(i); a = Math.imul(a ^ x, 2654435761); b = Math.imul(b ^ x, 1597334677); }
+  return t.length + '-' + (a >>> 0).toString(16) + (b >>> 0).toString(16);
+}
+/* Le corps part en text/plain : une requete « simple », seule forme qu'Apps Script accepte. */
+function driveAppel(o){
+  var corps = JSON.stringify(Object.assign({ cle: drive.cle }, o));
+  var stop = new AbortController(), t = setTimeout(function(){ stop.abort(); }, DRIVE_LIMITE);
+  return fetch(drive.url, { method: 'POST', body: corps, credentials: 'omit', redirect: 'follow', signal: stop.signal,
+                            keepalive: document.visibilityState === 'hidden' && corps.length < 30000 })
+    .then(function(r){ return r.text(); })
+    .then(function(x){ clearTimeout(t); try { return JSON.parse(x); } catch(e){ return { ok: false, erreur: 'acces' }; } },
+          function(){ clearTimeout(t); return { ok: false, erreur: 'reseau' }; });
+}
+function driveErreurTexte(e){
+  return { reseau: 'connexion impossible. L\'envoi sera refait tout seul.',
+    acces: 'Google refuse l\'accès. Dans le script, vérifie que « Qui a accès » est bien réglé sur « Tout le monde ».',
+    cle: 'clé refusée : l\'adresse ne correspond pas au script copié ici.',
+    donnees: 'données refusées par le script.', introuvable: 'cette sauvegarde n\'existe plus.' }[e] || String(e);
+}
+function driveMsg(txt, ok){
+  var m = document.getElementById('drive-msg');
+  if(m){ m.style.color = ok ? GAIN_COL : ok === false ? DEP_COL : ''; m.textContent = txt; }
+}
+function planifierDrive(ms){
+  if(!drive.actif || drive.conflit) return;
+  clearTimeout(driveMinuteur);
+  driveMinuteur = setTimeout(function(){ driveMinuteur = null; envoyerDrive(); }, ms || DRIVE_DELAI);
+}
+function envoyerDrive(force){
+  if(driveEnvoi) return driveEnvoi.then(function(){ return envoyerDrive(force); });
+  clearTimeout(driveMinuteur); driveMinuteur = null;
+  lireDrive();   // un autre onglet a pu envoyer entre-temps
+  if(!drive.actif || !entries.length || (drive.conflit && !force)) return Promise.resolve(false);
+  var d = donneesSauvegarde(), sig = signature(d);
+  if(!force && sig === drive.sig && !drive.erreur) return Promise.resolve(true);
+  var rev = aleatoire(12), bases = (drive.bases || []).slice();
+  drive.bases = bases.concat(rev).slice(-30);
+  saveDrive();
+  driveEnvoi = driveAppel({ action: 'envoyer', rev: rev, bases: bases, force: !!force, donnees: d,
+                            appareil: /Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'téléphone' : 'ordinateur' }).then(function(r){
+    driveEnvoi = null;
+    if(!drive.actif) return false;   // desactive pendant l'envoi
+    if(r.ok){
+      drive.bases = [rev]; drive.sig = sig; drive.dernier = r.date; drive.n = r.entrees; drive.erreur = drive.conflit = null;
+      driveEssais = 0;
+      markBackedUp();
+      if(signature(donneesSauvegarde()) !== sig) planifierDrive();   // saisie faite pendant l'envoi
+    } else if(r.conflit){
+      drive.conflit = r.derniere; drive.erreur = null;
+      drive.bases = bases;
+    } else {
+      drive.erreur = r.erreur;
+      planifierDrive(DRIVE_ATTENTES[Math.min(driveEssais++, DRIVE_ATTENTES.length - 1)]);
+    }
+    saveDrive();
+    renderDrive(); renderBackupReminder();
+    return !!r.ok;
+  });
+  renderDrive();
+  return driveEnvoi;
+}
+function demarrerDrive(){
+  lireDrive();
+  renderDrive(); renderBackupReminder();
+  planifierDrive(3000);
+  window.addEventListener('online', function(){ driveEssais = 0; planifierDrive(2000); });
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState === 'hidden'){ if(driveMinuteur) envoyerDrive(); }
+    else planifierDrive(3000);
+  });
+}
+function scriptDrive(){
+  return document.getElementById('drive-script').textContent.trim().replace('__CLE__', drive.cle);
+}
+function copier(txt, fait){
+  var secours = function(){ uiPrompt('Copie ce texte :', txt); };
+  if(!navigator.clipboard) return secours();
+  navigator.clipboard.writeText(txt).then(function(){ driveMsg(fait, true); }, secours);
+}
+function copierScript(){ copier(scriptDrive(), '✓ Script copié. Colle-le dans Google (étape 2).'); }
+function copierLiaison(){ copier(drive.url + '#' + drive.cle, '✓ Code copié. Il donne accès à tes sauvegardes : ne l\'envoie qu\'à toi-même.'); }
+/* Accepte l'adresse du script, ou le code de liaison « adresse#cle » d'un autre appareil. */
+function activerDrive(){
+  var v = document.getElementById('drive-url').value.trim(), m = v.match(/^(https:\/\/script\.google\.com\/(?:a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec)(?:#([0-9a-f]{48}))?$/);
+  if(!m){ driveMsg('Adresse non reconnue. Elle commence par https://script.google.com/ et finit par /exec.', false); return Promise.resolve(false); }
+  drive.url = m[1]; if(m[2]) drive.cle = m[2];
+  driveMsg('Test en cours…');
+  return driveAppel({ action: 'tester' }).then(function(r){
+    if(!r.ok){ driveMsg('Échec : ' + driveErreurTexte(r.erreur), false); return false; }
+    drive = { cle: drive.cle, url: drive.url, actif: true, bases: [] };
+    return saveDrive().then(function(){
+      renderDrive();
+      driveMsg(entries.length ? '✓ Relié. Première sauvegarde…' : '✓ Relié. Cet appareil est vide : rien n\'est envoyé. Tu peux restaurer une sauvegarde.', true);
+      return envoyerDrive();
+    }).then(function(ok){
+      if(ok) driveMsg('✓ Sauvegarde automatique active.', true);
+      else if(drive.conflit) resoudreConflit();
+      return true;
+    });
+  });
+}
+function desactiverDrive(){
+  uiConfirm('Arrêter la sauvegarde automatique sur cet appareil ?\n<span style="font-size:12px;color:var(--text-3)">Les sauvegardes déjà faites restent dans ton Drive.</span>', 'Arrêter').then(function(ok){
+    if(!ok) return;
+    clearTimeout(driveMinuteur); driveMinuteur = null;
+    drive = {};
+    saveDrive().then(function(){ renderDrive(); renderBackupReminder(); driveMsg('Sauvegarde automatique arrêtée.'); });
+  });
+}
+function sauverDriveMaintenant(){
+  if(!entries.length){ driveMsg('Rien à sauvegarder : aucune entrée.', false); return; }
+  if(drive.conflit){ resoudreConflit(); return; }
+  driveMsg('Envoi…');
+  envoyerDrive().then(function(ok){
+    if(ok) driveMsg('✓ Tout est sauvegardé.', true);
+    else if(drive.conflit) resoudreConflit();
+    else driveMsg('', false);
+  });
+}
+var driveListe = [];
+function voirDrive(){
+  driveMsg('Lecture de ton Drive…');
+  return driveAppel({ action: 'liste' }).then(function(r){
+    var box = document.getElementById('drive-liste');
+    if(!r.ok){ driveMsg('Échec : ' + driveErreurTexte(r.erreur), false); return; }
+    driveListe = r.liste || [];
+    driveMsg('');
+    if(box) box.innerHTML = driveListe.map(function(x, i){
+      return '<div class="entry-item"><div class="entry-meta"><div class="entry-title">' + esc(dateHeure(x.date)) + '</div>' +
+        '<div class="entry-cat">' + esc(x.entrees) + ' entrée(s)' + (x.appareil ? ' · ' + esc(x.appareil) : '') + '</div></div>' +
+        '<button class="btn btn-sm" style="width:auto;flex:0 0 auto;padding:0 12px" onclick="restaurerDrive(' + i + ')">Restaurer</button></div>';
+    }).join('') || '<div class="empty">Aucune sauvegarde dans ton Drive.</div>';
+  });
+}
+/* On lit la sauvegarde voulue, puis on met l'etat actuel a l'abri dans Drive, puis
+   seulement on remplace : une restauration malheureuse est toujours reversible. */
+function restaurerDrive(i){ return restaurerNom(driveListe[i].nom); }
+function restaurerNom(nom){
+  var msg = document.getElementById('drive-msg');
+  driveMsg('Lecture de la sauvegarde…');
+  return driveAppel({ action: 'lire', nom: nom }).then(function(r){
+    if(!r.ok){ driveMsg('Échec : ' + driveErreurTexte(r.erreur), false); return false; }
+    var change = entries.length && signature(donneesSauvegarde()) !== drive.sig;
+    if(change) driveMsg('Mise à l\'abri de tes données actuelles…');
+    return (change ? envoyerDrive(true) : Promise.resolve(true)).then(function(ok){
+      if(!ok){ driveMsg('Restauration arrêtée : tes données actuelles n\'ont pas pu être mises à l\'abri. Réessaie avec une bonne connexion.', false); return false; }
+      driveMsg('');
+      return Promise.resolve(restaurerDonnees(r.donnees, msg)).then(function(fait){
+        if(!fait) return false;
+        if(!change) drive.bases = r.rev ? [r.rev] : [];
+        drive.conflit = null;
+        return saveDrive().then(function(){ renderDrive(); renderBackupReminder(); planifierDrive(); return true; });
+      });
+    });
+  }).catch(function(e){ driveMsg('Sauvegarde illisible : ' + e.message, false); return false; });
+}
+function resoudreConflit(){
+  var c = drive.conflit;
+  if(!c) return;
+  goNav('plus');
+  return uiChoice('☁️ <b>Deux versions de tes données</b>\n\nDans Drive : ' + esc(dateHeure(c.date)) + ', ' + esc(c.entrees) + ' entrée(s)' + (c.appareil ? ' (' + esc(c.appareil) + ')' : '') +
+      '\nIci : ' + entries.length + ' entrée(s)\n\n<span style="font-size:12px;color:var(--text-3)">Quel que soit ton choix, les deux versions restent dans ton Drive.</span>',
+      'Garder cet appareil', 'Prendre celle de Drive', 'Plus tard').then(function(x){
+    if(x === 'ok') return envoyerDrive(true).then(function(ok){ driveMsg(ok ? '✓ Version de cet appareil sauvegardée.' : 'Envoi impossible pour l\'instant.', ok); });
+    if(x === 'alt') return restaurerNom(c.nom);
+  });
+}
+function renderDrive(){
+  var bn = document.getElementById('drive-conflit');
+  if(bn) bn.style.display = drive.actif && drive.conflit ? 'flex' : 'none';
+  var box = document.getElementById('drive-body');
+  if(!box) return;
+  if(drive.actif){
+    var etat = driveEnvoi ? 'Envoi en cours…' : drive.conflit ? '⚠️ En pause : une autre version existe dans Drive.' :
+      drive.erreur ? '⚠️ Dernier envoi échoué : ' + esc(driveErreurTexte(drive.erreur)) : !entries.length ? 'Active. Aucune entrée à sauvegarder ici.' : '✓ Active';
+    box.innerHTML = '<div style="font-size:14px;line-height:1.6;margin-bottom:12px"><b>' + etat + '</b><br>' +
+        (drive.dernier ? 'Dernière sauvegarde réussie : ' + esc(dateHeure(drive.dernier)) + ' · ' + esc(drive.n) + ' entrée(s)' : 'Aucune sauvegarde envoyée depuis cet appareil.') + '</div>' +
+      (drive.conflit ? '<button class="btn btn-primary" style="width:100%;margin-bottom:8px" onclick="resoudreConflit()">Choisir la version à garder</button>' : '') +
+      '<button class="btn" style="width:100%;margin-bottom:8px" onclick="sauverDriveMaintenant()">Sauvegarder maintenant</button>' +
+      '<button class="btn" style="width:100%;margin-bottom:8px" onclick="voirDrive()">Historique et restauration</button>' +
+      '<div class="entry-list" id="drive-liste" style="max-height:340px"></div>' +
+      '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-sm" style="flex:1" onclick="copierLiaison()">Relier un autre appareil</button>' +
+      '<button class="btn btn-sm" style="flex:1" onclick="desactiverDrive()">Arrêter</button></div>';
+    return;
+  }
+  if(document.getElementById('drive-url')) return;   // ne pas effacer une adresse en cours de saisie
+  box.innerHTML = '<div style="font-size:13px;color:var(--text-3);line-height:1.5;margin-bottom:10px">Chaque saisie est copiée toute seule dans ton Google Drive. ' +
+      'Installation à faire une fois, de préférence sur un ordinateur (environ 5 minutes).</div>' +
+    '<details id="drive-guide"><summary style="cursor:pointer;font-weight:650;font-size:14px">Installer</summary>' +
+    '<ol style="font-size:14px;line-height:1.6;padding-left:20px;margin:10px 0">' +
+      '<li>Copie le script :<br><button class="btn btn-sm" style="margin:6px 0" onclick="copierScript()">Copier le script</button></li>' +
+      '<li>Ouvre <a href="https://script.google.com/create" target="_blank" rel="noopener" style="color:inherit;font-weight:650">script.google.com</a>, efface ce qui s\'y trouve, colle le script et enregistre (icône disquette).</li>' +
+      '<li>En haut à droite : <b>Déployer › Nouveau déploiement</b>. Avec la roue dentée, choisis <b>Application Web</b>.</li>' +
+      '<li>« Exécuter en tant que » : <b>Moi</b>. « Qui a accès » : <b>Tout le monde</b>. Puis <b>Déployer</b>.</li>' +
+      '<li>Google demande ton autorisation. Il affiche « Application non validée » car le script est personnel : <b>Paramètres avancés › Accéder au projet</b>, puis autorise.</li>' +
+      '<li>Copie l\'<b>URL de l\'application Web</b> et colle-la ci-dessous.</li></ol>' +
+    '<div style="font-size:12px;color:var(--text-3);line-height:1.5;margin-bottom:10px">« Tout le monde » permet à l\'application de joindre le script. Sans la clé secrète contenue dans ta copie, il ne répond rien.</div></details>' +
+    '<label for="drive-url">Adresse du script, ou code de liaison</label>' +
+    '<input type="url" id="drive-url" placeholder="https://script.google.com/…/exec" autocomplete="off" style="margin-bottom:8px">' +
+    '<button class="btn btn-primary" style="width:100%" onclick="activerDrive()">Tester et activer</button>';
+  if(!drive.cle){ drive.cle = aleatoire(24); saveDrive(); }   // retenue tout de suite : la meme cle sert apres un rechargement
+}
 load().then(function(){
   syncIdCounter();
   sortEntries();
   readTheme();
   initUI();
   watchColorScheme();
+  demarrerDrive();
   /* Message laisse par annulerEcriture avant le rechargement. */
   var m = { '#non-enregistre': MSG_NON_ENREGISTRE, '#import-annule': MSG_IMPORT_ANNULE }[location.hash];
   if(m){

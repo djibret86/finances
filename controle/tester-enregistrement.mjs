@@ -9,11 +9,12 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { servir } from './serveur-local.mjs';
 
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const URL_APP = pathToFileURL(path.join(RACINE, 'index.html')).href;
+const URL_APP = await servir(RACINE);
 const lancement = { headless: true };
 if (fs.existsSync('/opt/pw-browsers/chromium')) lancement.executablePath = '/opt/pw-browsers/chromium';
 const navigateur = await chromium.launch(lancement).catch(() => chromium.launch({ headless: true }));
@@ -62,7 +63,7 @@ const erreursJS = [];
 const ok = (nom, obtenu, attendu) => resultats.push([nom, obtenu, attendu]);
 
 async function ouvrir() {
-  const contexte = await navigateur.newContext({ locale: 'fr-FR', timezoneId: 'Africa/Abidjan', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const contexte = await navigateur.newContext({ serviceWorkers: 'block', locale: 'fr-FR', timezoneId: 'Africa/Abidjan', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const page = await contexte.newPage();
   await page.clock.setFixedTime(new Date('2026-10-20T10:00:00Z'));
   page.on('pageerror', e => erreursJS.push(e.message));
@@ -298,7 +299,7 @@ try {
       await page.setInputFiles('input[type=file][accept*="json"]', fichier);
       await page.waitForTimeout(300);
       const question = await texteModal(page);
-      await page.click(bouton === 'fusion' ? '#modal-cancel' : '#modal-ok');
+      await page.click(bouton === 'fusion' ? '#modal-alt' : '#modal-ok');
       await page.waitForTimeout(400);
       return question;
     };
