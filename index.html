@@ -105,7 +105,7 @@ body{
   cursor:pointer;transition:color .18s var(--ease),transform .12s var(--ease);
 }
 .nav-btn:active{transform:scale(.94)}
-.nav-btn svg,.icon-btn svg,.add-btn svg{
+.nav-btn svg,.add-btn svg{
   fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
 }
 .nav-btn svg{width:22px;height:22px}
@@ -115,13 +115,6 @@ body{
 .page-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:4px 2px 14px}
 .page-title{font-size:24px;font-weight:800;letter-spacing:-.01em;line-height:1.2;margin:4px 2px 14px}
 .page-head .page-title{margin:0}
-.icon-btn{
-  flex:0 0 auto;width:44px;height:44px;
-  display:inline-flex;align-items:center;justify-content:center;
-  color:var(--text);background:var(--surface);
-  border:1px solid var(--line);border-radius:var(--r-ctl);cursor:pointer;
-}
-.icon-btn svg{width:20px;height:20px}
 
 /* ---------- Selecteur Jour / Mois / Annee ---------------- */
 .seg{
@@ -214,14 +207,14 @@ body{
 .ops-month:first-child{padding-top:0}
 #lite-ops .entry-item + .ops-month{border-top:none}
 
-/* ---------- Comparaison avec un releve ------------------- */
-.pro-btn{flex:0 0 auto;min-height:32px;padding:0 8px;font-size:12px;border-radius:999px}
-.pro-btn.on{background:var(--surface-2);border-color:var(--text-3)}
+/* ---------- Lignes a cocher (nettoyage) ------------------ */
 .releve-row{display:flex;align-items:center;gap:10px;padding:9px 2px;border-top:1px solid var(--line-soft);font-size:14px;
   text-transform:none;letter-spacing:0;color:var(--text);margin:0;font-weight:400}
 
 /* ---------- Comptes -------------------------------------- */
-.acc-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-2px 0 10px}
+.acc-chips{display:flex;overflow-x:auto;scrollbar-width:none;align-items:center;gap:6px;margin:-2px -16px 10px;padding:2px 16px}
+.acc-chips::-webkit-scrollbar{display:none}
+.acc-chips>*{flex:0 0 auto}
 .acc-chip{
   min-height:34px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);
   background:var(--surface);color:var(--text);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;
@@ -333,7 +326,7 @@ details[open] summary::after{transform:rotate(-135deg)}
 .btn-danger:hover{background:var(--dep-soft);border-color:var(--dep)}
 .btn-success{color:var(--gain);border-color:rgba(7,135,91,.38);background:var(--surface)}
 .btn-success:hover{background:var(--gain-soft);border-color:var(--gain)}
-.btn-sm{min-height:38px;padding:9px 14px;font-size:13.5px;border-radius:11px}
+.btn-sm{min-height:38px;padding:9px 14px;font-size:13px;border-radius:11px}
 
 /* ---------- Sections Pro -------------------------------- */
 .pro-section{display:none}
@@ -399,13 +392,13 @@ details[open] summary::after{transform:rotate(-135deg)}
 .entry-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .entry-cat{font-size:12px;color:var(--text-3);margin-top:2px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .entry-amount{
-  text-align:right;font-size:15.5px;font-weight:700;letter-spacing:-.01em;
+  text-align:right;font-size:15px;font-weight:700;letter-spacing:-.01em;
   white-space:nowrap;
 }
 
 .badge{
   display:inline-block;margin-right:7px;padding:3px 9px;
-  font-size:10.5px;font-weight:750;letter-spacing:.06em;
+  font-size:11px;font-weight:750;letter-spacing:.06em;
   border-radius:var(--r-pill);
 }
 .badge-gain{background:var(--gain-soft);color:var(--gain-strong)}
@@ -437,7 +430,7 @@ details[open] summary::after{transform:rotate(-135deg)}
   transform-origin:left;animation:barGrow .5s var(--ease);
 }
 .cat-amount{
-  min-width:78px;text-align:right;font-size:13.5px;font-weight:700;
+  min-width:78px;text-align:right;font-size:13px;font-weight:700;
   letter-spacing:-.01em;
 }
 @keyframes barGrow{from{transform:scaleX(0)}to{transform:none}}
@@ -447,7 +440,7 @@ details[open] summary::after{transform:rotate(-135deg)}
 .budget-row:last-child{border-bottom:none}
 .budget-header{
   display:flex;align-items:center;gap:12px;
-  margin-bottom:10px;font-size:14.5px;
+  margin-bottom:10px;font-size:14px;
 }
 .budget-name{flex:1;min-width:0}
 .budget-status{font-size:12px;font-weight:550;margin-top:1px}
@@ -652,31 +645,11 @@ details[open] summary::after{transform:rotate(-135deg)}
 
 <div id="storage-bar"></div>
 
-<!-- Rappel de sauvegarde : masque tant qu'il n'y a rien a dire. Les donnees
-     vivent en localStorage, l'export JSON est le seul filet. -->
-<div class="alert alert-warn" id="backup-reminder" style="display:none;align-items:center;gap:10px">
-  <span id="backup-reminder-text" style="flex:1;min-width:0"></span>
-  <button class="btn btn-sm" onclick="shareBackup()" style="flex:0 0 auto">Sauvegarder</button>
-  <button class="btn btn-sm" onclick="snoozeBackup()" style="flex:0 0 auto;width:36px;padding:0" title="Plus tard">✕</button>
-</div>
-
 <div id="mode-lite">
   <div class="page-head">
     <div>
       <div class="lite-date" id="lite-date"></div>
       <h1 class="page-title">Bonjour</h1>
-    </div>
-    <button type="button" class="icon-btn" onclick="startCheckpoint()" aria-label="Corriger mon solde" title="Corriger mon solde">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 21h14M5 7h14M5 7l-3 7a4 4 0 0 0 6 0zM19 7l-3 7a4 4 0 0 0 6 0z"/></svg>
-    </button>
-  </div>
-
-  <!-- Bilan du mois ecoule : affiche du 1er du mois jusqu'a ce qu'on le ferme. -->
-  <div class="card" id="bilan-card" style="display:none">
-    <div id="bilan-body"></div>
-    <div style="display:flex;gap:8px;margin-top:12px">
-      <button class="btn btn-sm" onclick="openBilanMonth()" style="flex:1">Voir le détail</button>
-      <button class="btn btn-primary btn-sm" onclick="dismissBilan()" style="flex:1">J'ai vu</button>
     </div>
   </div>
 
@@ -694,24 +667,6 @@ details[open] summary::after{transform:rotate(-135deg)}
     <div class="hero-foot">
       <span id="lite-depart-label">Départ<br><b id="lite-depart"></b></span>
       <span style="text-align:right" id="lite-month-label">Ce mois-ci<br><b id="lite-month"></b></span>
-    </div>
-  </div>
-
-  <div class="card banner-btn alert-warn" id="lite-point-banner" style="display:none;align-items:center">
-    <span id="lite-point-text" style="flex:1;min-width:0"></span>
-    <button type="button" class="btn btn-sm" onclick="startCheckpoint()" style="flex:0 0 auto">Pointer</button>
-    <button type="button" class="btn btn-sm" onclick="snoozePointage()" style="flex:0 0 auto;width:36px;padding:0" title="Plus tard" aria-label="Plus tard">✕</button>
-  </div>
-
-  <div class="card" id="comptes-card">
-    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">
-      <div class="section-title" style="margin:0">Mes comptes</div>
-      <span style="font-size:12px;color:var(--text-3)">touche un compte pour ses opérations</span>
-    </div>
-    <div id="comptes-list"></div>
-    <div style="display:flex;gap:8px;margin-top:12px">
-      <button type="button" class="btn btn-sm" style="flex:1" onclick="dialogTransfert()">↔ Transfert</button>
-      <button type="button" class="btn btn-primary btn-sm" style="flex:1" onclick="dialogPointerComptes()">⚖️ Pointer mes comptes</button>
     </div>
   </div>
 
@@ -735,15 +690,50 @@ details[open] summary::after{transform:rotate(-135deg)}
     <button type="button" class="link-btn" onclick="setMode('pro');proTab('saisie')">Saisie avancée →</button>
   </div>
 
+  <button type="button" class="card banner-btn alert-danger" id="lite-neg-banner" style="display:none" onclick="justifierNegatif()">
+    <span id="lite-neg-text"></span><span>Justifier →</span>
+  </button>
+
+  <div class="card banner-btn alert-warn" id="lite-point-banner" style="display:none;align-items:center">
+    <span id="lite-point-text" style="flex:1;min-width:0"></span>
+    <button type="button" class="btn btn-sm" onclick="startCheckpoint()" style="flex:0 0 auto">Pointer</button>
+    <button type="button" class="btn btn-sm" onclick="snoozePointage()" style="flex:0 0 auto;width:36px;padding:0" title="Plus tard" aria-label="Plus tard">✕</button>
+  </div>
+
+  <!-- Rappel de sauvegarde : masque tant qu'il n'y a rien a dire. Les donnees
+     vivent en localStorage, l'export JSON est le seul filet. -->
+<div class="card banner-btn alert-warn" id="backup-reminder" style="display:none;align-items:center;gap:10px">
+  <span id="backup-reminder-text" style="flex:1;min-width:0"></span>
+  <button class="btn btn-sm" onclick="shareBackup()" style="flex:0 0 auto">Sauvegarder</button>
+  <button class="btn btn-sm" onclick="snoozeBackup()" style="flex:0 0 auto;width:36px;padding:0" title="Plus tard">✕</button>
+</div>
+
+  <div class="card" id="comptes-card">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">
+      <div class="section-title" style="margin:0">Mes comptes</div>
+      <span style="font-size:12px;color:var(--text-3)">touche un compte pour ses opérations</span>
+    </div>
+    <div id="comptes-list"></div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button type="button" class="btn btn-sm" style="flex:1" onclick="dialogTransfert()">↔ Transfert</button>
+      <button type="button" class="btn btn-primary btn-sm" style="flex:1" onclick="dialogPointerComptes()">⚖️ Pointer mes comptes</button>
+    </div>
+  </div>
+
   <div class="card card-flat" id="lite-budget-widget" style="display:none">
     <div style="font-size:12px;color:var(--text-3);margin-bottom:4px">Reste à dépenser aujourd'hui (budgets)</div>
     <div style="font-size:22px;font-weight:600" id="lite-daily-budget"></div>
     <div style="font-size:11px;color:var(--text-3);margin-top:4px" id="lite-daily-detail"></div>
   </div>
 
-  <button type="button" class="card banner-btn alert-danger" id="lite-neg-banner" style="display:none" onclick="justifierNegatif()">
-    <span id="lite-neg-text"></span><span>Justifier →</span>
-  </button>
+  <!-- Bilan du mois ecoule : affiche du 1er du mois jusqu'a ce qu'on le ferme. -->
+  <div class="card" id="bilan-card" style="display:none">
+    <div id="bilan-body"></div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn btn-sm" onclick="openBilanMonth()" style="flex:1">Voir le détail</button>
+      <button class="btn btn-primary btn-sm" onclick="dismissBilan()" style="flex:1">J'ai vu</button>
+    </div>
+  </div>
 
   <button type="button" class="card banner-btn" id="lite-reclass-banner" style="display:none" onclick="openReclass()">
     <span id="lite-reclass-text"></span><span style="color:var(--text-3)">→</span>
@@ -911,6 +901,16 @@ details[open] summary::after{transform:rotate(-135deg)}
     </div>
     <div class="metric-grid" id="month-metrics"></div>
     <div class="card">
+      <div class="section-title">Où va l'argent (dépenses)</div>
+      <div style="position:relative;height:220px"><canvas id="month-donut"></canvas></div>
+      <div id="month-cats-dep" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">D'où vient l'argent (entrées)</div>
+      <div style="position:relative;height:220px"><canvas id="month-donut-gain"></canvas></div>
+      <div id="month-cats-gain" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
       <div class="section-title">Évolution du solde</div>
       <div style="position:relative;height:200px"><canvas id="balance-chart"></canvas></div>
     </div>
@@ -920,24 +920,8 @@ details[open] summary::after{transform:rotate(-135deg)}
       <button class="btn btn-sm" id="month-bilan-btn" onclick="showBilan(currentMonthKey())" style="width:100%;margin-top:12px;display:none">📊 Bilan de ce mois</button>
     </div>
     <div class="card">
-      <div class="section-title">Où va l'argent (dépenses)</div>
-      <div style="position:relative;height:220px"><canvas id="month-donut"></canvas></div>
-    </div>
-    <div class="card">
-      <div class="section-title">D'où vient l'argent (entrées)</div>
-      <div style="position:relative;height:220px"><canvas id="month-donut-gain"></canvas></div>
-    </div>
-    <div class="card">
       <div class="section-title">Gains / Dépenses par jour</div>
       <div style="position:relative;height:200px"><canvas id="month-chart"></canvas></div>
-    </div>
-    <div class="card">
-      <div class="section-title">Gains par catégorie</div>
-      <div id="month-cats-gain"></div>
-    </div>
-    <div class="card">
-      <div class="section-title">Dépenses par catégorie</div>
-      <div id="month-cats-dep"></div>
     </div>
   </div>
 
@@ -1021,12 +1005,13 @@ details[open] summary::after{transform:rotate(-135deg)}
         <!-- Revele par initUI() uniquement si le partage de fichier existe, sinon
              ce bouton ferait doublon avec le telechargement juste en dessous. -->
         <button class="btn btn-primary" id="btn-share-backup" onclick="shareBackup()" style="width:100%;margin-bottom:8px;display:none">📤 Envoyer la sauvegarde</button>
-        <button class="btn btn-primary" onclick="exportCSV()" style="width:100%;margin-bottom:8px">Télécharger CSV</button>
-        <button class="btn" onclick="exportJSON()" style="width:100%;margin-bottom:8px">Sauvegarde JSON</button>
-        <label class="btn" style="width:100%;display:block;text-align:center;cursor:pointer">
-          Restaurer une sauvegarde JSON
+        <button class="btn" onclick="exportJSON()" style="width:100%;margin-bottom:8px">Enregistrer la sauvegarde sur ce téléphone</button>
+        <label class="btn" style="width:100%;display:flex;margin:0 0 8px;cursor:pointer;text-transform:none;letter-spacing:0;color:var(--text)">
+          Restaurer une sauvegarde
           <input type="file" accept=".json,application/json" onchange="importJSON(event)" style="display:none">
         </label>
+        <button class="btn" onclick="exportCSV()" style="width:100%">Exporter vers Excel (CSV)</button>
+        <div style="font-size:12px;color:var(--text-3);margin-top:6px">Le fichier Excel sert à consulter. Seule la sauvegarde permet de tout restaurer.</div>
         <div id="import-msg" style="font-size:13px;margin-top:8px"></div>
       </div>
 
@@ -1060,8 +1045,8 @@ details[open] summary::after{transform:rotate(-135deg)}
         <div id="checkpoint-list"></div>
       </div>
 
-      <div class="card">
-        <div class="section-title" style="color:var(--dep)">Supprimer des données</div>
+      <details class="card" id="del-card">
+        <summary style="color:var(--dep);font-weight:650;cursor:pointer">Supprimer des données</summary>
         <label for="del-day">Une journée</label>
         <div style="display:flex;gap:8px;margin-bottom:12px">
           <input type="date" id="del-day" style="flex:1">
@@ -1086,12 +1071,12 @@ details[open] summary::after{transform:rotate(-135deg)}
           <button class="btn btn-danger" onclick="confirmClearAll()" style="width:100%">⚠️ Tout effacer</button>
         </div>
         <div id="del-msg" style="font-size:13px;margin-top:10px"></div>
-      </div>
+      </details>
     </details>
 
-    <details class="plus-group" open>
+    <details class="plus-group">
       <summary>Outils</summary>
-      <div class="plus-intro">Relevés, nettoyage, classement et catégories.</div>
+      <div class="plus-intro">Comptes, noms « Pro », classement et catégories.</div>
       <div class="card" id="pro-clean-card" style="display:none">
         <div class="section-title">Retirer les opérations de l'entreprise</div>
         <div style="font-size:13px;color:var(--text-3);line-height:1.5;margin-bottom:8px">
@@ -1109,20 +1094,16 @@ details[open] summary::after{transform:rotate(-135deg)}
       <button class="btn btn-sm" style="width:100%;margin-top:10px" onclick="ajouterCompte()">+ Ajouter un compte</button>
     </div>
 
-    <div class="card" id="releve-card">
-        <div class="section-title">Comparer avec un relevé</div>
+      <div class="card">
+        <div class="section-title">Noms « Pro » (entreprise)</div>
         <div style="font-size:13px;color:var(--text-3);line-height:1.5;margin-bottom:8px">
-          Colle les opérations de ta banque ou de Wave, une par ligne, avec la date à la fin.
-          <b>Mets + devant les entrées d'argent.</b> L'app repère ce qui est déjà saisi et te propose le reste.
-          Touche <b>Pro ?</b> sur un paiement de ton entreprise : il ne sera jamais compté, et l'app s'en souviendra.
+          Quand tu saisis un de ces noms, l'app propose de ne pas le compter dans tes finances personnelles.
         </div>
-        <label for="releve-acc" style="margin-top:0">Ce relevé concerne</label>
-      <select id="releve-acc" style="margin-bottom:8px"></select>
-      <textarea id="releve-input" rows="5" placeholder="Maquis Sandy -4300 28/10&#10;De Doudou +16000 31/10&#10;Dépôt +20000 27/10" style="font-family:inherit;font-size:15px;line-height:1.5"></textarea>
-        <div style="display:flex;justify-content:flex-end;margin-top:10px">
-          <button class="btn btn-primary btn-sm" onclick="runReleve()">Comparer</button>
+        <div class="entry-list" id="pro-names-list" style="max-height:none;margin-bottom:10px"></div>
+        <div style="display:flex;gap:8px">
+          <input type="text" id="pro-name-input" aria-label="Nom à marquer Pro" placeholder="ex. Doudou" autocomplete="off" maxlength="200" style="flex:1;min-width:0">
+          <button class="btn btn-primary btn-sm" onclick="ajouterNomPro()">Ajouter</button>
         </div>
-        <div id="releve-result" style="margin-top:10px"></div>
       </div>
 
       <div class="card" id="reclass-card" style="display:none">
@@ -1256,7 +1237,7 @@ var THEME = { warn:'#B8741A', text:'#0C1017', text3:'#6b6b70', surface:'#fff', c
 var MAX_SANE_AMOUNT = 5000000;
 /* A bumper en meme temps que CACHE dans sw.js — c'est le seul moyen de
    distinguer « le correctif ne marche pas » de « le telephone sert du cache ». */
-var APP_VERSION = 'v23';
+var APP_VERSION = 'v24';
 
 var CAT_COLORS = {
   'Achat':'#C1553F','Alimentation':'#E8794F','Alcool':'#A23B5A','Transport':'#4A6FA5','Logement':'#8E6CB8',
@@ -1502,13 +1483,39 @@ var STORE = null, STORE_NAME = 'aucun';
   } catch(e){ STORE = null; STORE_NAME = 'aucun'; }
 })();
 
+/* Filet general (v24). Beaucoup d'actions (modifier, supprimer, noter, transferer...)
+   n'affichaient aucun echec : l'ecran montrait un changement jamais enregistre, et une
+   validation pouvait perdre l'operation si une seule des deux ecritures passait. On note
+   l'ancienne valeur de chaque donnee ecrite ; si une ecriture echoue et que personne ne
+   l'a signalee, tout est remis comme avant et l'app se recharge avec un message.
+   aGeste : jamais de rechargement pour une ecriture automatique au demarrage (boucle). */
+var CLES_DONNEES = {};
+['entries','planned','targets','notes','accounts','transfers','acc_cps','checkpoints','recurrents','rec_ignored',
+ 'custom_cats','learned_cats','shortcuts','pro_names'].forEach(function(k){ CLES_DONNEES['budget_' + k] = 1; });
+var journal = null, journalEchec = false, echecTraite = false, aGeste = false;
+['pointerdown','keydown'].forEach(function(t){ window.addEventListener(t, function(){ aGeste = true; }, true); });
+function noterAvant(key){
+  if(STORE_NAME !== 'localStorage' || !CLES_DONNEES[key]) return;
+  if(!journal){ journal = {}; journalEchec = echecTraite = false; setTimeout(finJournal, 0); }
+  if(!(key in journal)) journal[key] = localStorage.getItem(key);
+}
+function finJournal(){
+  var j = journal, agir = journalEchec && !echecTraite && aGeste;
+  journal = null;
+  if(!agir) return;
+  var photo = photoStockage();
+  if(photo) Object.keys(j).forEach(function(k){ if(j[k] === null) delete photo[k]; else photo[k] = j[k]; });
+  annulerEcriture(photo, null);
+}
 function storageSet(key, val){
+  noterAvant(key);
   if(!STORE){ setStorageStatus(false, 'aucun stockage disponible'); return Promise.resolve(false); }
   return STORE.set(key, val, false).then(function(){
     setStorageStatus(true);
     return true;
   }).catch(function(e){
     setStorageStatus(false, e && e.message ? e.message : 'erreur');
+    if(CLES_DONNEES[key]) journalEchec = true;
     return false;
   });
 }
@@ -1600,6 +1607,7 @@ var MSG_IMPORT_ANNULE = '⚠️ Restauration impossible : la mémoire du télép
 var MSG_INCOMPLET = '⚠️ Enregistrement incomplet : la mémoire du téléphone est pleine ou indisponible. Fais un export JSON avant de fermer l\'application.';
 function tousOK(r){ return Array.isArray(r) ? r.every(tousOK) : r === true; }   // saveComptes rend un tableau imbrique
 function signalerEchec(msgEl, txt){
+  echecTraite = true;
   txt = txt || MSG_NON_ENREGISTRE;
   if(msgEl){ msgEl.style.color = DEP_COL; msgEl.textContent = txt; }
   else uiAlert(txt);
@@ -1759,7 +1767,7 @@ function reclassCount(){
 function openReclass(){
   goNav('plus');
   var c = document.getElementById('reclass-card');
-  if(c) c.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if(c){ c.closest('details').open = true; c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 }
 function renderReclassBanner(){
   var b = document.getElementById('lite-reclass-banner');
@@ -1836,6 +1844,7 @@ function forceSaveAll(){
   var out = document.getElementById('diag-result');
   Promise.all([save(), saveBudgets(), savePlanned(), saveShortcuts()]).then(function(r){
     var ok = r.every(Boolean);
+    if(!ok) echecTraite = true;   // le resultat est affiche juste dessous
     out.innerHTML = ok
       ? '<b style="color:var(--gain)">✅ Sauvegarde forcée réussie.</b>'
       : '<b style="color:var(--dep)">❌ Échec. Exporte en JSON.</b>';
@@ -2516,7 +2525,7 @@ function renderCatBars(id, bd, color, filter, type){
     return '<div class="cat-row"' + openAttr + '>' + catIcon(cat, 'sm') +
       '<div class="cat-name">' + esc(cat) + '</div>' +
       '<div class="cat-bar"><div class="cat-bar-fill" style="width:' + (amt/max*100).toFixed(1) + '%;background:' + (CAT_COLORS[cat] || color) + '"></div></div>' +
-      '<div class="cat-amount">' + fmtShort(amt) + '<div style="font-size:10.5px;color:var(--text-3);font-weight:600">' + ((amt/total)*100).toFixed(0) + '%</div></div>' +
+      '<div class="cat-amount">' + fmtShort(amt) + '<div style="font-size:11px;color:var(--text-3);font-weight:600">' + ((amt/total)*100).toFixed(0) + '%</div></div>' +
     '</div>' + drillDiv;
   }).join('');
   if(reopenRowId) openCatDrill(reopenRowId);
@@ -2964,7 +2973,7 @@ function saveQuick(){
     if(p) parsed.push(p); else fail++;
   });
   if(!parsed.length){ msg.style.color = DEP_COL; msg.textContent = 'Format non reconnu.'; return; }
-  /* Un nom marque « Pro » dans l'outil de releve est un paiement de l'entreprise :
+  /* Un nom marque « Pro » est un paiement de l'entreprise :
      tape a la main, il entrait quand meme dans les comptes perso. */
   var pros = parsed.filter(function(p){ return estPro(p.desc); });
   if(!pros.length){ saveParsed(parsed, fail, msg); return; }
@@ -3219,16 +3228,31 @@ function savePlannedEdit(){
   editingPlannedId = null;
   savePlanned().then(renderPlanned);
 }
+/* Une prevision validee doit toucher un compte, sinon les soldes par compte derivent
+   chaque mois (salaire, loyer...). On reprend celui de la derniere operation du meme
+   nom ; a defaut, le compte choisi sur l'Accueil. */
+function comptePour(p){
+  var k = recKey(p), vu = null;
+  entries.forEach(function(e){
+    if(e.acc && compteNom(e.acc) && recKey(e) === k && (!vu || e.date > vu.date || (e.date === vu.date && e.id > vu.id))) vu = e;
+  });
+  return vu ? vu.acc : (compteNom(compteSaisie) ? compteSaisie : '');
+}
+function entreeDepuisPrevu(p, amount){
+  var e = { id: nextId(), date: p.date, type: p.type, cat: p.cat, amount: amount, desc: p.desc }, acc = comptePour(p);
+  if(acc) e.acc = acc;
+  return e;
+}
 function validatePlanned(id){
   var p = planned.filter(function(x){ return x.id === id; })[0];
   if(!p) return;
-  uiPrompt('Valider <b>' + esc(p.desc || p.cat) + '</b><br>Prévu : ' + (p.type === 'gain' ? '+' : '-') + fmt(p.amount) + ' le ' + p.date + '<br><br>Montant réel :', p.amount, true).then(function(raw){
+  uiPrompt('Valider <b>' + esc(p.desc || p.cat) + '</b><br>Prévu : ' + (p.type === 'gain' ? '+' : '-') + fmt(p.amount) + ' le ' + fmtDateFR(p.date) + '<br>Compte : ' + esc(compteNom(comptePour(p)) || 'aucun') + '<br><br>Montant réel :', p.amount, true).then(function(raw){
     if(raw === null) return;
     var amount = parseInt(String(raw).replace(/[^\d]/g, ''), 10);
     if(isNaN(amount) || amount <= 0){ uiAlert('Montant invalide.'); return; }
     return confirmIfOddAsync(amount, p.date, (p.desc || p.cat) + ' — ' + p.cat).then(function(ok){
       if(!ok) return;
-      entries.push({ id: nextId(), date: p.date, type: p.type, cat: p.cat, amount: amount, desc: p.desc });
+      entries.push(entreeDepuisPrevu(p, amount));
       sortEntries();
       planned = planned.filter(function(x){ return x.id !== id; });
       return Promise.all([save(), savePlanned()]).then(renderAll);
@@ -3243,7 +3267,7 @@ function validateAllDue(){
   uiConfirm('Valider ' + due.length + ' prévision(s) échue(s) ?\n\nGains ' + fmt(g) + ' · Dépenses ' + fmt(d), 'Valider').then(function(ok){
     if(!ok) return;
     due.forEach(function(p){
-      entries.push({ id: nextId(), date: p.date, type: p.type, cat: p.cat, amount: p.amount, desc: p.desc });
+      entries.push(entreeDepuisPrevu(p, p.amount));
     });
     planned = planned.filter(function(p){ return p.date > t; });
     sortEntries();
@@ -3437,7 +3461,7 @@ function suggestRecurrents(){
   recurrents.forEach(function(r){ deja[r.type + '|' + r.word] = 1; });
   return Object.keys(groupes).map(function(k){ return groupes[k]; }).filter(function(g){
     var nbMois = Object.keys(g.mois).length;
-    return !deja[g.key] && !recIgnored[g.key] && (nbMois >= 2 || g.typique);
+    return !deja[g.key] && !recIgnored[g.key] && (g.typique || (nbMois >= 2 && g.n / nbMois <= 1.5));   // une biere 2 fois par semaine n'est pas un abonnement
   }).sort(function(a, b){
     return (b.typique ? 1 : 0) - (a.typique ? 1 : 0) || Object.keys(b.mois).length - Object.keys(a.mois).length;
   }).slice(0, 12).map(function(g){
@@ -3604,21 +3628,10 @@ function renderNegBanner(){
   if(s < 0) document.getElementById('lite-neg-text').textContent = 'Solde négatif (' + fmt(s) + ') : d\'où vient l\'argent ?';
 }
 
-/* ---------- comparaison avec un releve (banque, Wave) ----------
-   Les releves connaissent chaque paiement ; l'app, seulement ce qu'on a pense a
-   taper. On colle le releve, l'app apparie chaque ligne a une entree existante
-   (meme sens, meme montant, a 2 jours pres, chaque entree servant une seule fois,
-   la plus proche en date d'abord) et propose d'ajouter le reste.
-   Depots, retraits et transferts entre ses propres comptes deplacent son argent
-   sans le depenser : marques « interne » et decoches par defaut, sinon ils
-   compteraient comme gains ou depenses. */
-var RELEVE = [];
-var RELEVE_INTERNE = /(^|[\s'’])(d[ée]p[ôo]t|retrait|transferts?|vers carte|depuis carte)(?=[\s,.]|$)/i;
-var RELEVE_JOURS = 2;
-/* Paiements de l'entreprise recus sur le mobile money : ils sont geres par une
-   autre app et ne doivent jamais entrer dans les comptes perso. On retient le nom
-   de l'emetteur ou du beneficiaire (« De Fifi » -> « fifi ») marque « Pro » : au
-   releve suivant, ses lignes sont mises de cote d'office. */
+/* ---------- noms « Pro » ----------
+   Les paiements de l'entreprise sont suivis dans une autre app. Un nom de cette
+   liste, tape dans une saisie, declenche la question « ne pas le compter ? ».
+   Remplace depuis la v24 l'ancien outil de comparaison avec un releve, retire. */
 var proNames = {};
 function saveProNames(){ return storageSet('budget_pro_names', JSON.stringify(proNames)); }
 function proKey(desc){
@@ -3628,7 +3641,7 @@ function proKey(desc){
 }
 /* Noms « Pro » venus d'une sauvegarde ou du stockage (v23) : un nom accepte cache des
    operations des comptes perso, donc on n'accepte que ce que l'app produit elle-meme.
-   La MEME regle sert au marquage (toggleProReleve) : un nom marque n'est jamais
+   La MEME regle sert au marquage (ajouterNomPro) : un nom marque n'est jamais
    ecarte au rechargement. Pas d'exigence de lettre (un numero de telephone est un
    nom valable) ni de re-passage par proKey (« de a koffi » -> « a koffi » doit rester).
    Rendu : { ok: le champ est un objet, clean: noms retenus, rejetes: nombre ecartes }. */
@@ -3649,110 +3662,28 @@ function sanitizeProNames(obj){
   });
   return res;
 }
-function estPro(desc){ var k = proKey(desc); return !!(k && proNames[k]); }
-function toggleProReleve(i){
-  var r = RELEVE[i];
-  if(!r || !r.p) return;
-  var k = proKey(r.p.desc);
-  if(!k) return;
-  if(proNames[k]) delete proNames[k];
-  else {
-    if(!estNomProValide(k)){ uiAlert('Ce nom ne peut pas être retenu comme « Pro » (trop court, trop long ou caractères spéciaux).'); return; }
-    if(Object.keys(proNames).length >= PRO_MAX){ uiAlert('Limite de ' + PRO_MAX + ' noms « Pro » atteinte.'); return; }
-    proNames[k] = 1;
-  }
-  saveProNames().then(runReleve);
-}
-function compareReleve(texte){
-  var pris = {}, res = [];
-  String(texte || '').split('\n').forEach(function(l){
-    var ligne = l.trim();
-    if(!ligne) return;
-    var p = parseEntryLine(ligne, today());
-    if(!p){ res.push({ ligne: ligne, etat: 'illisible', coche: false }); return; }
-    var meilleur = null, ecart = 99, accRel = (document.getElementById('releve-acc') || {}).value || '';
-    entries.forEach(function(e){
-      if(pris[e.id] || e.type !== p.type || Math.round(e.amount) !== Math.round(p.amount)) return;
-      if(accRel && e.acc && e.acc !== accRel) return;    // deja rattachee a un autre compte
-      var j = Math.abs(daysBetween(e.date, p.date));
-      if(j <= RELEVE_JOURS && j < ecart){ meilleur = e; ecart = j; }
-    });
-    if(meilleur) pris[meilleur.id] = 1;
-    var interne = RELEVE_INTERNE.test(p.desc), pro = estPro(p.desc);
-    res.push({ ligne: ligne, p: p, match: meilleur, pro: pro,
-      etat: meilleur ? 'saisi' : pro ? 'pro' : interne ? 'interne' : 'manquant',
-      coche: !meilleur && !pro && !interne });
-  });
-  return res;
-}
-function runReleve(){
-  RELEVE = compareReleve(document.getElementById('releve-input').value);
-  renderReleve();
-}
-function renderReleve(){
-  var box = document.getElementById('releve-result');
+function listePro(){ return Object.keys(proNames).sort(); }
+function renderNomsPro(){
+  var box = document.getElementById('pro-names-list');
   if(!box) return;
-  if(!RELEVE.length){ box.innerHTML = '<div class="empty">Colle au moins une ligne, puis appuie sur Comparer.</div>'; return; }
-  var n = { saisi: 0, manquant: 0, interne: 0, pro: 0, illisible: 0 };
-  RELEVE.forEach(function(r){ n[r.etat]++; });
-  var html = '<div style="font-size:13px;margin-bottom:8px"><b class="gain-color">✔ ' + n.saisi + ' déjà saisie(s)</b> · ' +
-    '<b class="dep-color">✚ ' + n.manquant + ' manquante(s)</b>' + (n.interne ? ' · ↔ ' + n.interne + ' interne(s)' : '') +
-    (n.pro ? ' · 🏢 ' + n.pro + ' pro' : '') +
-    (n.illisible ? ' · ⚠ ' + n.illisible + ' illisible(s)' : '') + '</div>';
-  html += RELEVE.map(function(r, i){
-    if(r.etat === 'illisible'){
-      return '<div class="releve-row" style="color:var(--dep-strong)">⚠ <b>' + esc(r.ligne) + '</b> — montant introuvable</div>';
-    }
-    var p = r.p, montant = '<span class="' + (p.type === 'gain' ? 'gain-color' : 'dep-color') + '" style="font-weight:700;white-space:nowrap">' +
-      (p.type === 'gain' ? '+' : '−') + Math.round(p.amount).toLocaleString('fr-FR') + '</span>';
-    var titre = '<div style="flex:1;min-width:0"><div style="font-weight:550">' + esc(p.desc) + '</div><div style="font-size:12px;color:var(--text-3)">' + fmtDateFR(p.date) + ' · ';
-    if(r.etat === 'saisi'){
-      return '<div class="releve-row"><span class="gain-color" aria-label="Déjà saisi">✔</span>' + titre +
-        'déjà saisi : « ' + esc(r.match.desc || r.match.cat) + ' » du ' + fmtDateFR(r.match.date) +
-        (r.pro ? ' <span class="dep-color">· ⚠ nom marqué Pro : vérifie cette entrée</span>' : '') + '</div></div>' + montant + '</div>';
-    }
-    var proBtn = '<button type="button" class="btn btn-sm pro-btn' + (r.etat === 'pro' ? ' on' : '') + '" onclick="event.preventDefault(); toggleProReleve(' + i + ')"' +
-      ' title="' + (r.etat === 'pro' ? 'Remettre en perso' : 'Paiement de l\'entreprise : ne pas compter') + '">' + (r.etat === 'pro' ? '🏢 Pro' : 'Pro ?') + '</button>';
-    if(r.etat === 'pro'){
-      return '<div class="releve-row" style="opacity:.75"><span aria-label="Entreprise">🏢</span>' + titre +
-        'entreprise : géré dans une autre app, pas ajouté</div></div>' + montant + proBtn + '</div>';
-    }
-    return '<label class="releve-row" style="cursor:pointer"><input type="checkbox"' + (r.coche ? ' checked' : '') +
-      ' onchange="RELEVE[' + i + '].coche = this.checked; majReleveBouton()" style="width:22px;height:22px;min-height:0;flex:0 0 auto">' +
-      titre + (r.etat === 'interne' ? 'mouvement entre tes comptes, pas une dépense' : '→ ' + esc(p.cat)) + '</div></div>' + montant + proBtn + '</label>';
-  }).join('');
-  html += '<button class="btn btn-primary" id="releve-add" style="width:100%;margin-top:12px" onclick="addReleve()"></button>' +
-    '<div id="releve-msg" style="font-size:13px;margin-top:8px"></div>';
-  box.innerHTML = html;
-  majReleveBouton();
+  box.innerHTML = listePro().map(function(k, i){
+    return '<div class="entry-item"><div class="entry-meta"><div class="entry-title">' + esc(k) + '</div></div>' +
+      '<button class="btn btn-danger btn-sm" onclick="retirerNomPro(' + i + ')" aria-label="Retirer ' + esc(k) + '">✕</button></div>';
+  }).join('') || '<div class="empty">Aucun nom pour l\'instant.</div>';
 }
-function majReleveBouton(){
-  var b = document.getElementById('releve-add');
-  if(!b) return;
-  var c = RELEVE.filter(function(r){ return r.coche; });
-  b.disabled = !c.length;
-  b.textContent = c.length ? 'Ajouter les ' + c.length + ' opération(s) cochée(s)' : 'Rien à ajouter';
+function ajouterNomPro(){
+  var inp = document.getElementById('pro-name-input'), k = proKey(inp.value);
+  if(!k) return;
+  if(!estNomProValide(k)){ uiAlert('Ce nom ne peut pas être retenu (trop court, trop long ou caractères spéciaux).'); return; }
+  if(!proNames[k] && listePro().length >= PRO_MAX){ uiAlert('Limite de ' + PRO_MAX + ' noms « Pro » atteinte.'); return; }
+  proNames[k] = 1;
+  saveProNames().then(function(ok){ if(ok) inp.value = ''; renderNomsPro(); });
 }
-function addReleve(){
-  var c = RELEVE.filter(function(r){ return r.coche && r.p; });
-  if(!c.length) return;
-  var photo = photoEntrees();
-  c.forEach(function(r){
-    var e = { id: nextId(), date: r.p.date, type: r.p.type, cat: r.p.cat, amount: r.p.amount, desc: r.p.desc };
-    var accRel = document.getElementById('releve-acc').value;
-    if(accRel) e.acc = accRel;
-    entries.push(e);
-  });
-  sortEntries();
-  enregistrerEntrees(photo, document.getElementById('releve-msg')).then(function(ok){
-    if(!ok) return;
-    renderAll();
-    RELEVE = compareReleve(document.getElementById('releve-input').value);   // les ajoutees passent en ✔
-    renderReleve();
-    var m = document.getElementById('releve-msg');
-    if(m){ m.style.color = GAIN_COL; m.textContent = '✓ ' + c.length + ' opération(s) ajoutée(s).'; }
-  });
+function retirerNomPro(i){
+  delete proNames[listePro()[i]];
+  saveProNames().then(renderNomsPro);
 }
+function estPro(desc){ var k = proKey(desc); return !!(k && proNames[k]); }
 
 /* ---------- retirer les operations de l'entreprise ----------
    Les ventes, achats de matieres premieres, stock et paiements recus de clients
@@ -3972,8 +3903,9 @@ function renderComptes(){
     return '<button type="button" class="compte-row' + (opsCompte === c.id ? ' on' : '') + '" onclick="filtrerCompte(\'' + c.id + '\')">' +
       '<span style="flex:1;min-width:0;text-align:left"><b>' + esc(c.name) + '</b><br><span style="font-size:12px;color:' +
         (cp && age < POINT_DAYS ? 'var(--text-3)' : 'var(--warn)') + '">' +
-        (cp ? 'pointé ' + (age === 0 ? 'aujourd\'hui' : 'il y a ' + age + ' j') : 'jamais pointé') + '</span></span>' +
-      '<span class="' + (s < 0 ? 'dep-color' : '') + '" style="font-weight:700;white-space:nowrap">' + Math.round(s).toLocaleString('fr-FR') + ' F</span></button>';
+        (cp ? 'pointé ' + (age === 0 ? 'aujourd\'hui' : 'il y a ' + age + ' j') : 'à pointer pour connaître son solde') + '</span></span>' +
+      '<span class="' + (cp && s < 0 ? 'dep-color' : '') + '" style="font-weight:700;white-space:nowrap">' +
+        (cp ? Math.round(s).toLocaleString('fr-FR') + ' F' : '—') + '</span></button>';
   }).join('');
   var sc = sansCompteNet();
   if(sc) html += '<div class="compte-row" style="cursor:default;opacity:.8"><span style="flex:1;text-align:left">Sans compte<br><span style="font-size:12px;color:var(--text-3)">saisies non rattachées depuis le pointage</span></span>' +
@@ -4090,14 +4022,18 @@ function submitNote(){
   var inp = document.getElementById('note-input');
   var txt = inp.value.trim();
   if(!txt) return;
+  var photo = JSON.stringify(notes), enCours = editingNote;
   if(editingNote !== null){
     var n = notes.filter(function(x){ return x.id === editingNote; })[0];
     if(n) n.text = txt;
   } else {
     notes.push({ id: nextId(), date: today(), text: txt });
   }
-  cancelNote();
-  saveNotes().then(renderNotes);
+  saveNotes().then(function(ok){
+    if(!ok){ notes = JSON.parse(photo); editingNote = enCours; renderNotes(); signalerEchec(null); return; }   // le texte reste dans le champ
+    cancelNote();
+    renderNotes();
+  });
 }
 function editNote(id){
   var n = notes.filter(function(x){ return x.id === id; })[0];
@@ -4850,9 +4786,8 @@ function renderBackupReminder(){
 
   el.style.display = 'flex';
   document.getElementById('backup-reminder-text').innerHTML = (lastBackup
-    ? '💾 Sauvegarde vieille de <b>' + age + ' jours</b>'
-    : '💾 <b>Jamais sauvegardé</b> · ' + entries.length + ' entrées') +
-    '<br><span style="font-size:12px;font-weight:500">Envoie-la sur WhatsApp ou Drive : elle survivra à la perte du téléphone.</span>';
+    ? '💾 Dernière sauvegarde il y a <b>' + age + ' jours</b>'
+    : '💾 <b>Jamais sauvegardé</b> : si le téléphone est perdu, tout l\'est.');
 }
 /* Rappel discret dans « Plus » : la date de la derniere sauvegarde, toujours visible. */
 function renderLastBackup(){
@@ -4928,6 +4863,7 @@ function photoStockage(){
   return ph;
 }
 function annulerEcriture(photo, msgEl, txt){
+  echecTraite = true;   // sinon le filet general (finJournal) repasserait derriere
   var remis = false;
   if(photo){
     try {
@@ -5248,9 +5184,7 @@ function renderCurrentProTab(){
   else if(id === 'annee') renderYear();
   else if(id === 'budgets') renderBudgets();
   else if(id === 'export'){
-    var ra = document.getElementById('releve-acc');
-    if(ra){ var v = ra.value; ra.innerHTML = '<option value="">Plusieurs comptes / inconnu</option>' + optionsComptes(v); }
-    renderGestionComptes(); renderLastBackup(); renderNettoyage(); renderCustomCats(); renderReclass(); renderRepair(); renderCheckpoints(); renderLearned(); renderHist(); }
+    renderGestionComptes(); renderNomsPro(); renderLastBackup(); renderNettoyage(); renderCustomCats(); renderReclass(); renderRepair(); renderCheckpoints(); renderLearned(); renderHist(); }
 }
 function populateSelects(){
   var now = new Date(), cy = now.getFullYear();

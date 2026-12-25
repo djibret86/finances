@@ -173,22 +173,29 @@ try {
       [recKey({ type: 'depense', desc: 'Abonnement Claude' }), recKey({ type: 'depense', desc: 'Abonnement Netflix' })],
       ['depense|claude', 'depense|netflix']);
 
-    // --- Comparaison avec un relevé ---
+    // --- Récurrentes : un achat fréquent n'est pas une opération mensuelle (v24) ---
+    entries = [];
+    ['09', '10'].forEach((m, a) => {
+      [3, 7, 11, 15].forEach(d => entries.push({ id: entries.length + 1, date: '2026-' + m + '-' + String(d).padStart(2, '0'), type: 'depense', cat: 'Alcool', amount: 3000, desc: 'Bière' }));
+      entries.push({ id: 50 + a, date: '2026-' + m + '-06', type: 'depense', cat: 'Autre', amount: 9000, desc: 'Tontine Awa' });
+    });
+    recurrents = []; recIgnored = {};
+    ok('Achat fréquent (4 fois par mois) non proposé, opération mensuelle proposée', suggestRecurrents().map(x => x.desc), ['Tontine Awa']);
+
+    // --- Prévision validée : rattachée à un compte (v24) ---
     entries = [
-      { id: 1, date: '2026-10-29', type: 'depense', cat: 'Alimentation', amount: 4300, desc: 'Maquis' },
-      { id: 2, date: '2026-10-31', type: 'depense', cat: 'Alimentation', amount: 6500, desc: 'Courses' }
+      { id: 1, date: '2026-08-25', type: 'gain', cat: 'Salaire', amount: 580000, desc: 'Salaire', acc: 'cash' },
+      { id: 2, date: '2026-09-25', type: 'gain', cat: 'Salaire', amount: 580000, desc: 'Salaire', acc: 'banque' }
     ];
-    /* Années écrites en entier : l'horloge du test est au 20/10, un « 28/10 » seul
-       serait lu comme le 28/10 de l'an passé (jamais de date future). */
-    const rel = compareReleve('Maquis Sandy -4300 28/10/2026\nMaquis Sandy -4300 28/10/2026\nCarrefour -6500 20/10/2026\n' +
-      'De Doudou +16000 31/10/2026\nDépôt +20000 27/10/2026\nTransfert vers carte prépayée -6000 31/10/2026\nBonjour');
-    ok('Relevé : saisi à 1 jour près, une entrée ne sert qu\'une fois, trop loin = manquant',
-      rel.map(r => r.etat), ['saisi', 'manquant', 'manquant', 'manquant', 'interne', 'interne', 'illisible']);
-    ok('Relevé : seules les manquantes sont cochées', rel.map(r => r.coche), [false, true, true, true, false, false, false]);
-    ok('Relevé : le sens vient du signe', rel[3].p.type, 'gain');
-    proNames = { 'fifi': 1 };
-    const relPro = compareReleve('De Fifi +12120 20/10/2026\nDe Doudou +16000 31/10/2026');
-    ok('Relevé : nom marqué Pro mis de côté, jamais coché', relPro.map(r => r.etat + ':' + r.coche), ['pro:false', 'manquant:true']);
+    compteSaisie = 'om';
+    ok('Prévision : compte de la dernière opération du même nom', comptePour({ type: 'gain', cat: 'Salaire', desc: 'Salaire' }), 'banque');
+    ok('Prévision : à défaut, compte choisi sur l\'Accueil', comptePour({ type: 'depense', cat: 'Logement', desc: 'Loyer' }), 'om');
+    compteSaisie = '';
+    ok('Prévision : aucun compte connu, aucun inventé', 'acc' in entreeDepuisPrevu({ date: '2026-10-20', type: 'depense', cat: 'Logement', desc: 'Loyer' }, 1000), false);
+    ok('Prévision validée : le solde du compte suit',
+      (() => { const a = compteSolde('banque'); entries.push(entreeDepuisPrevu({ date: '2026-10-20', type: 'gain', cat: 'Salaire', desc: 'Salaire' }, 580000)); return compteSolde('banque') - a; })(), 580000);
+
+    // --- Noms Pro ---
     ok('Nom pro : « De », « À », « Paiement » ignorés', [proKey('De Fifi'), proKey('À Green Shop'), proKey('Paiement SANDY BOISSON')], ['fifi', 'green shop', 'sandy boisson']);
     proNames = {};
 
