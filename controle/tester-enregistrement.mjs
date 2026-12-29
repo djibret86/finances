@@ -238,6 +238,36 @@ try {
     await contexte.close();
   }
 
+  // ===== Sauvegarde en un geste (v26) : règles de partage de Chrome Android =====
+  {
+    const { page, contexte } = await ouvrir();
+    await page.evaluate(() => {
+      window.__envois = []; window.__fermer = false;
+      navigator.canShare = d => d.files.every(f => /\.(txt|csv|pdf|png)$/.test(f.name) && f.type !== 'application/json');   // .json refusé, comme sur Android
+      navigator.share = async d => { if (window.__fermer) { const e = new Error('x'); e.name = 'AbortError'; throw e; } window.__envois.push({ nom: d.files[0].name, texte: await d.files[0].text() }); };
+      window.__fichiers = 0; window.downloadBlob = () => { window.__fichiers++; };
+      renderAll();
+    });
+    ok('Accueil : ligne de sauvegarde visible, « Jamais sauvegardé »', [await page.locator('#backup-reminder').isVisible(), await page.textContent('#backup-reminder-text')], [true, '💾 Jamais sauvegardé']);
+    await page.evaluate(() => { window.__fermer = true; }); await page.click('#backup-reminder button'); await page.waitForTimeout(150);
+    ok('Partage refermé sans choisir : pas compté comme sauvegardé', await page.textContent('#backup-reminder-text'), '💾 Jamais sauvegardé');
+    await page.evaluate(() => { window.__fermer = false; exportJSON(); }); await page.waitForTimeout(100);
+    ok('Fichier gardé sur le téléphone : pas compté comme sauvegardé', [await page.evaluate(() => window.__fichiers), await page.textContent('#backup-reminder-text')], [1, '💾 Jamais sauvegardé']);
+    await page.click('#backup-reminder button'); await page.waitForTimeout(200);
+    const envoi = await page.evaluate(() => window.__envois[0]);
+    ok('Un seul toucher : fichier .txt proposé au partage', envoi && /^finances_backup_.*\.txt$/.test(envoi.nom), true);
+    ok('Après envoi : « aujourd\'hui »', await page.textContent('#backup-reminder-text'), '💾 Dernière sauvegarde : aujourd\'hui');
+    const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'finances-')), f = path.join(dossier, envoi.nom);
+    fs.writeFileSync(f, envoi.texte);
+    const avant = JSON.parse(await stocke(page)).length;
+    await page.evaluate(() => { entries = []; notes = []; budgets = {}; save(); saveNotes(); saveBudgets(); goNav('plus'); });
+    await page.setInputFiles('input[type=file][accept*="json"]', f); await page.waitForTimeout(300);
+    await page.click('#modal-ok'); await page.waitForTimeout(300);
+    ok('Le .txt envoyé restaure tout (entrées, notes, budgets)', [JSON.parse(await stocke(page)).length, JSON.parse(await stocke(page, 'budget_notes')).length, JSON.parse(await stocke(page, 'budget_targets'))], [avant, 1, { Alimentation: 60000 }]);
+    fs.rmSync(dossier, { recursive: true, force: true });
+    await contexte.close();
+  }
+
   // ===== Accueil (v24) : la saisie est visible sans défiler =====
   {
     const { page, contexte } = await ouvrir();
