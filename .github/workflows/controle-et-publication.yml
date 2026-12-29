@@ -52,6 +52,9 @@ jobs:
       - name: Test des enregistrements (mémoire pleine, import, étiquettes)
         run: node controle/tester-enregistrement.mjs
 
+      - name: Test de la sauvegarde Google Drive (envoi, coupures, conflits, restauration)
+        run: node controle/tester-drive.mjs
+
   publication:
     name: Mise en ligne
     needs: controle
